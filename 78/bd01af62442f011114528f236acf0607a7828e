@@ -1,0 +1,61 @@
+pages/index/index.wxss
+  s_fd1532dc6a180a::t_5459eff015feff 89-125
+pages/login/login.js
+  s_fd1532dc6a180a::t_bedcfe8aae9f91 2,15,23-36,44-47,49,53-67,69
+  s_fd1532dc6a180a::t_cc4395c6e14989 37-43
+README.md
+  s_fd1532dc6a180a::t_2ba85a432a62f1 35,45,50
+utils/homework.js
+  s_fd1532dc6a180a::t_a0177ebdf03324 148,150,153,159
+pages/mine/mine.wxml
+  s_fd1532dc6a180a::t_e140c0166a0481 105-115
+pages/mine/mine.wxss
+  s_fd1532dc6a180a::t_e140c0166a0481 380-392
+utils/points.js
+  s_fd1532dc6a180a::t_a0177ebdf03324 175,177,180,186
+utils/todo.js
+  s_fd1532dc6a180a::t_a0177ebdf03324 254,256,259,265
+pages/index/index.js
+  s_fd1532dc6a180a::t_ea136ca5b79da3 128-132,137
+  s_fd1532dc6a180a::t_5459eff015feff 5-8,15-17,37-38,46-50,58-73
+  s_fd1532dc6a180a::t_2ba85a432a62f1 51-55
+  s_fd1532dc6a180a::t_158e64cd9df1fb 74
+pages/category/category.js
+  s_fd1532dc6a180a::t_e140c0166a0481 88,99-100
+tests/login-navigation.test.js
+  s_fd1532dc6a180a::t_8a87b77f31fc96 132-146
+  s_fd1532dc6a180a::t_9dea2d18e9094b 1-131,147-170
+tests/auth-home-requests.test.js
+  s_fd1532dc6a180a::t_51e9a16a48b553 1-40
+utils/kebiao.js
+  s_fd1532dc6a180a::t_a0177ebdf03324 164,185
+pages/index/index.wxml
+  s_fd1532dc6a180a::t_5459eff015feff 13-34,117
+pages/mine/mine.js
+  s_fd1532dc6a180a::t_e140c0166a0481 7-27,29,32-36,42,45,47-52,145,155-156
+  s_fd1532dc6a180a::t_cc4395c6e14989 43-44,46,92
+pages/login/login.wxss
+  s_fd1532dc6a180a::t_bedcfe8aae9f91 59-69,87
+utils/auth.js
+  s_fd1532dc6a180a::t_6c2d3c0b3fd3a1 66-67,73,89,91-92,94,130-131,139-151,167,229
+  s_fd1532dc6a180a::t_cc4395c6e14989 220,222
+  s_fd1532dc6a180a::t_2ba85a432a62f1 93,152,202
+pages/login/login.wxml
+  s_fd1532dc6a180a::t_bedcfe8aae9f91 4,13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "78bd01af62442f011114528f236acf0607a7828e",
+  "prompts": {},
+  "sessions": {
+    "s_fd1532dc6a180a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21af6-31ca-7643-8a9c-faba4f1017b4",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    }
+  }
+}
