@@ -337,7 +337,7 @@ test('禅模式:点卡片翻面看意思(学英语/识图),再点翻回;滑动�
   p.onLoad({ id: 'rbwords01', i: '0' });
   const tap = () => {
     p.onTouchStart({ touches: [{ clientX: 300, clientY: 400 }] });
-    p.onTouchEnd({ changedTouches: [{ clientX: 302, clientY: 401 }] });   // 原地轻点
+    p.onFlip();
   };
   assert.equal(p.data.item.flip, true, '学英语正面只给主体,可翻面');
   assert.equal(p.data.item.flipped, false, '起手是正面');
@@ -359,21 +359,24 @@ test('禅模式:点卡片翻面看意思(学英语/识图),再点翻回;滑动�
   assert.equal(p.data.prev.flipped, true, '旧卡保持当时的背面');
 });
 
-test('禅模式:识汉字不翻面(点卡片保持正面全给),提示语随学科分档', () => {
+test('禅模式:识汉字轻点显示拼音和组词，再点翻回，换字先看正面', () => {
   reset({ '/api/recognition/batch': { statusCode: 200, data: { ok: true, batch: BATCHES.rbhanzi01 } } });
   const p = load(PAGE('zen.js'));
   p.onLoad({ id: 'rbhanzi01', i: '0' });
-  assert.equal(p.data.item.flip, false, '识汉字不翻转');
-  assert.ok(p.data.hint.indexOf('点卡片看意思') < 0, '识汉字提示语不提翻面');
-  assert.ok(p.data.hint.indexOf('左滑下一张') >= 0);
+  assert.equal(p.data.item.face, '口');
+  assert.equal(p.data.item.flipped, false);
+  assert.ok(p.data.hint.includes('点卡片看拼音和组词'));
+  p.onFlip();
+  assert.equal(p.data.item.flipped, true);
+  assert.deepEqual([p.data.item.answer, p.data.item.extra], ['kǒu', '人口']);
+  p.onFlip();
+  assert.equal(p.data.item.flipped, false);
+  p.onFlip();
   p.onTouchStart({ touches: [{ clientX: 300, clientY: 400 }] });
-  p.onTouchEnd({ changedTouches: [{ clientX: 300, clientY: 400 }] });
-  assert.equal(p.data.item.flipped, false, '点了也不翻');
-
-  reset({ '/api/recognition/batch': { statusCode: 200, data: { ok: true, batch: BATCHES.rbwords01 } } });
-  const p2 = load(PAGE('zen.js'));
-  p2.onLoad({ id: 'rbwords01', i: '0' });
-  assert.ok(p2.data.hint.indexOf('点卡片看意思') === 0, '学英语提示语先说点卡片看意思');
+  p.onTouchEnd({ changedTouches: [{ clientX: 200, clientY: 400 }] });
+  assert.equal(p.data.item.face, '耳');
+  assert.equal(p.data.item.flipped, false);
+  assert.equal(p.data.prev.flipped, true);
 });
 
 test('禅模式:学文章不翻面、全文上卡,提示语按段口径,左右滑动换段循环', () => {
@@ -387,7 +390,7 @@ test('禅模式:学文章不翻面、全文上卡,提示语按段口径,左右�
   assert.ok(p.data.hint.indexOf('点卡片看意思') < 0, '无答案栏,不提示翻面');
   const tap = () => {
     p.onTouchStart({ touches: [{ clientX: 300, clientY: 400 }] });
-    p.onTouchEnd({ changedTouches: [{ clientX: 302, clientY: 401 }] });
+    p.onFlip();
   };
   tap();
   assert.equal(p.data.item.flipped, false, '点了也不翻');
@@ -428,7 +431,6 @@ test('禅模式学文章卡(静态契约):全文分支独立于翻面/汉字分�
   ['answer', 'extra', 'labelA', 'labelB'].forEach(k => {
     assert.ok(artBlock.indexOf(k) < 0, '文章卡不该出现答案栏字段 ' + k);
   });
-  assert.ok(wxml.indexOf('<block wx:else>') > iArt, '识汉字仍是不翻面的兜底分支');
 });
 
 test('禅模式正面不泄露答案(静态卡面契约):正面只有主体,意思全在背面', () => {
@@ -446,11 +448,9 @@ test('禅模式正面不泄露答案(静态卡面契约):正面只有主体,意�
   assert.ok(front.indexOf('{{face}}') >= 0, '正面只给主体(词句/图片/emoji)');
   assert.ok(back.indexOf('{{answer}}') >= 0, '意思在背面');
   assert.ok(back.indexOf('ansFs') >= 0, '背面意思带字号档');
-  assert.ok(wxml.indexOf('wx:if="{{flip}}"') >= 0, '学英语/识图才翻面');
-  /* 识汉字走不翻面的分支:汉字 + 拼音 + 组词 */
-  const elseBlock = wxml.slice(wxml.indexOf('<block wx:else>'));
-  assert.ok(elseBlock.indexOf('zen-hanzi') >= 0 && elseBlock.indexOf('{{answer}}') >= 0,
-    '识汉字不翻面,拼音与组词直接给');
+  assert.ok(front.includes("kind === 'hanzi'") && front.includes('zen-hanzi'), '汉字大字在正面');
+  assert.ok(back.includes('{{extra}}'), '组词在背面');
+  assert.ok(/class="zen-card in [^"]+" bindtap="onFlip"/.test(wxml), '轻点当前卡片才翻面');
 });
 
 test('禅模式:用批次页交接的内容(不再拉一次);识图失败回退 emoji', () => {

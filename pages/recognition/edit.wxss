@@ -1,0 +1,67 @@
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: #f4f3fa;
+  padding: 26rpx 24rpx calc(44rpx + env(safe-area-inset-bottom));
+  color: #302e42;
+}
+.card, .state {
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  border-radius: 28rpx;
+  background: #fff;
+}
+.state { text-align: center; padding: 64rpx 20rpx; }
+.card-title { font-size: 34rpx; font-weight: 800; }
+.choices, .row-heading, .radio-line, .switch-line, .picture {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.choices, .picture { flex-wrap: wrap; }
+.choices { margin-top: 22rpx; }
+.row-heading, .switch-line, .pick-date { justify-content: space-between; }
+.page button {
+  width: auto;
+  margin: 0;
+  padding: 12rpx 22rpx;
+  line-height: 1.6;
+  font-size: 26rpx;
+  border-radius: 16rpx;
+  font-weight: 600;
+}
+.page button::after { border: none; }
+.chip, .minor, .add { background: #f0eef9; color: #5143a9; }
+button.selected, .save { background: #5143a9; color: #fff; }
+.label { font-size: 26rpx; font-weight: 650; margin: 24rpx 0 8rpx; }
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  background: #f9f9fc;
+  border: 2rpx solid #dedde8;
+  border-radius: 14rpx;
+  padding: 14rpx 18rpx;
+  font-size: 29rpx;
+}
+input.field { height: 78rpx; }
+.pick-date { display: flex; align-items: center; }
+.pick-date text, .muted { font-size: 24rpx; color: #706b87; }
+.radio-line { gap: 40rpx; }
+.item {
+  border-top: 2rpx solid #e6e4ef;
+  margin-top: 24rpx;
+  padding-top: 16rpx;
+}
+.item-title { font-size: 28rpx; font-weight: 750; }
+.small { margin-top: 12rpx; font-size: 24rpx; color: #55536b; }
+.paragraph { min-height: 160rpx; height: 220rpx; margin: 12rpx 0; }
+.paste-section, .add, .picture, .switch-line { margin-top: 20rpx; }
+.page .add { width: 100%; margin-top: 28rpx; }
+.switch-line { margin-bottom: 16rpx; }
+.picture image { width: 120rpx; height: 100rpx; }
+.page .remove, .page .delete { color: #a4383d; background: transparent; }
+.page .minor { display: inline-block; }
+.state .minor { display: block; margin: 16rpx auto 0; }
+.locked { pointer-events: none; }
+.message { margin: 0 4rpx 18rpx; color: #a4383d; font-size: 26rpx; }
+.page .save, .page .delete { width: 100%; margin-top: 18rpx; padding: 20rpx; font-size: 30rpx; }

@@ -95,6 +95,14 @@
       </view>
       <text class="mt-arrow">›</text>
     </view>
+    <view class="mt-row" wx:if="{{recognitionAllowed}}" bindtap="goRecognitionEdit" hover-class="link-hover">
+      <text class="mt-icon">📖</text>
+      <view class="mt-col">
+        <text class="mt-name">识记学习维护</text>
+        <text class="mt-desc">新增、修改和删除识记批次</text>
+      </view>
+      <text class="mt-arrow">›</text>
+    </view>
   </view>
 
   <!-- 家庭账号:登录态与退出(鉴权与网页端家长登录同源) -->

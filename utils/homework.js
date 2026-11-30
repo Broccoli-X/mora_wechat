@@ -259,7 +259,12 @@ function uploadImage(dataUrl, onOk, onFail) {
     header: { 'Content-Type': 'application/json' },
     data: { token: token, id: id, data: dataUrl },
     success(res) {
-      if (res.statusCode === 401) { auth.on401(); return; }
+      if (token !== auth.getToken()) { if (onFail) onFail(); return; }
+      if (res.statusCode === 401) {
+        auth.on401();
+        if (onFail) onFail();
+        return;
+      }
       if (res.statusCode === 200 && res.data && res.data.ok) { onOk(id); return; }
       if (onFail) onFail();
     },

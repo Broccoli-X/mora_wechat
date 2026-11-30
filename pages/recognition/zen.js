@@ -60,18 +60,20 @@ Page({
     this.items = v.items;
     this.setData({
       title: v.title, total: v.count,
-      hint: this.hintFor(v.count, v.items.length ? v.items[0].flip : false, v.kind === 'article'),
+      hint: this.hintFor(v.count, v.kind),
       loading: false, gone: false, loadError: false,
     });
     this.show(Math.min(this.start, Math.max(v.count - 1, 0)));
   },
 
   /* 操作提示:能翻面的学科才提「点卡片看意思」;学文章没有答案栏,按段计数 */
-  hintFor(count, canFlip, art) {
+  hintFor(count, kind) {
+    const art = kind === 'article';
     const nav = count > 1
       ? (art ? '← 左滑下一段 · 右滑上一段 →' : '← 左滑下一张 · 右滑上一张 →')
       : (art ? '这篇只有一段' : '这一批只有一张');
-    return canFlip ? '点卡片看意思 · ' + nav : nav;
+    if (art) return nav;
+    return (kind === 'hanzi' ? '点卡片看拼音和组词 · ' : '点卡片看意思 · ') + nav;
   },
 
   /* 首张入场(无旧卡):从左侧滑入 */
@@ -85,6 +87,7 @@ Page({
   onTouchStart(e) {
     const t = e.touches && e.touches[0];
     if (!t) return;
+    this._swiped = false;
     this._sx = t.clientX;
     this._sy = t.clientY;
   },
@@ -98,17 +101,14 @@ Page({
     const dx = t.clientX - this._sx;
     const dy = t.clientY - this._sy;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+      this._swiped = true;
       this.step(dx < 0 ? 1 : -1);
-      return;
     }
-    if (Math.abs(dx) <= 24 && Math.abs(dy) <= 24) this.onFlip();
   },
 
-  /* 点卡片翻面:正面只给主体(学英语的词句 / 识图的图),翻过来才是意思——
-     小朋友在正面看不到任何提示;识汉字不翻面(拼音是认读的一部分) */
   onFlip() {
     const it = this.data.item;
-    if (!it || !it.flip) return;
+    if (!it || !it.flip || this._swiped) return;
     this.setData({ item: Object.assign({}, it, { flipped: !it.flipped }) });
   },
 

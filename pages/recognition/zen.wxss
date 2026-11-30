@@ -117,7 +117,7 @@
   line-height: 1.15;
 }
 
-/* ── 翻面(学英语 / 识图):正面只有主体,点卡片转 180° 看意思 ──
+/* ── 翻面(识汉字 / 学英语 / 识图):正面只有主体,点卡片转 180° 看意思 ──
    两面同尺寸叠放(绝对定位),故翻转容器给固定高度、内容居中;3D 翻面写法与人物卡同款 */
 .flip {
   position: relative;
@@ -185,6 +185,12 @@
   font-weight: 900;
   letter-spacing: 6rpx;
   font-family: 'STKaiti', 'KaiTi', 'PingFang SC', serif;
+}
+
+.zen-phrase {
+  font-size: 100rpx;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 /* 学英语:整句也要排得下——最多 4 行,字号按长度缩小(fs 由 utils 按 face 长度给档) */
@@ -275,11 +281,6 @@
   font-weight: 700;
   color: #9a9ab0;
   letter-spacing: 1rpx;
-}
-
-.zen-val {
-  font-size: 46rpx;
-  font-weight: 800;
 }
 
 .zen-ext {

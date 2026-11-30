@@ -18,7 +18,7 @@ global.wx = {
   getDeviceInfo: () => ({ platform: 'devtools' }),
   reLaunch: () => { gated = true; },
   request(opts) {
-    reqs.push({ url: opts.url, method: opts.method || 'GET' });
+    reqs.push({ url: opts.url, method: opts.method || 'GET', data: opts.data });
     for (const key of Object.keys(routes)) {
       if (opts.url.indexOf(key) >= 0) {
         const r = routes[key];
@@ -169,12 +169,14 @@ test('条目清洗-学文章:原文照原样(含换行),空串丢弃,超长截�
   assert.equal(rc.normalizeItem('article', { face: '春晓' }), null, 'article 只认 text,face 不当原文');
 });
 
-test('条目清洗-识图:emoji 与图片 id 至少一个,坏图片 id 只丢图不丢条目', () => {
+test('条目清洗-识图:文字、名称、英文、图片至少一个,坏图片 id 只丢图', () => {
   assert.deepEqual(rc.normalizeItem('image', { face: '🍎', answer: '苹果' }),
     { face: '🍎', answer: '苹果', extra: '' });
   const withImg = rc.normalizeItem('image', { face: '', answer: '苹果', img: 'imgabc123' });
   assert.equal(withImg.img, 'imgabc123');
-  assert.equal(rc.normalizeItem('image', { face: '', answer: '苹果' }), null, '无图无 emoji 丢弃');
+  assert.equal(rc.normalizeItem('image', { face: '', answer: '苹果' }).answer, '苹果');
+  assert.equal(rc.normalizeItem('image', { extra: 'apple' }).extra, 'apple');
+  assert.equal(rc.normalizeItem('image', {}), null);
   assert.equal(rc.normalizeItem('image', { face: '🍎', answer: '苹果', img: 'http://evil/x.png' }).img,
     undefined, '非法图片 id 不当图片用,条目仍在');
 });
@@ -300,10 +302,10 @@ test('卡面视图:三科标签与主面/副行字段(批次网格与禅模式�
   assert.deepEqual(vs.map(v => v.i), [0, 1], 'i 为批次内序号(禅模式导航用)');
 });
 
-test('卡面视图:学英语/识图在禅模式翻面看意思,识汉字不翻(拼音是认读的一部分)', () => {
+test('卡面视图:识汉字、学英语、识图都能在禅模式翻面', () => {
   assert.equal(rc.itemView('words', { face: 'apple', answer: '苹果' }).flip, true);
   assert.equal(rc.itemView('image', { face: '🍎', answer: '苹果' }).flip, true);
-  assert.equal(rc.itemView('hanzi', { face: '口', answer: 'kǒu' }).flip, false, '识汉字一直正面全给');
+  assert.equal(rc.itemView('hanzi', { face: '口', answer: 'kǒu' }).flip, true, '识汉字可翻面看拼音和组词');
   rc.itemViews('words', [{ face: 'apple', answer: '苹果' }]).forEach(v => {
     assert.equal(v.flipped, false, '新卡一律从正面起(不泄露答案)');
   });
@@ -537,6 +539,84 @@ test('第二步接口:404=批次已被删(notfound),离线=net,坏 id 不发请�
 
   signOut();
   assert.equal(call('rbhanzi01'), 'auth');
+});
+
+test('新增和修改保存原批次编号，保留网页长句、长释义和无标题文章的预览', () => {
+  store.clear(); signIn(); reqs = [];
+  const id = rc.newId();
+  const draft = { id, title: '句子', day: '2026-11-30', subject: 'words',
+    items: [{ face: 'A'.repeat(200), answer: '甲'.repeat(60) }] };
+  routes = { '/api/recognition/batch': { statusCode: 200, data: { ok: true, id } } };
+  const save = () => rc.submitBatch(draft, (b, err) => { assert.ok(b); assert.equal(err, ''); });
+  save();
+  assert.equal(reqs[0].method, 'POST');
+  assert.equal(reqs[0].data.token, 'T');
+  assert.equal(reqs[0].data.batch.items[0].face, draft.items[0].face);
+  assert.equal(rc.loadBatch(id).items[0].answer, draft.items[0].answer);
+  Object.assign(draft, { subject: 'article', title: '', lang: 'en', items: [{ text: 'One.\nTwo.' }] });
+  save();
+  assert.equal(rc.loadBatches().length, 1);
+  assert.equal(rc.titleOf(rc.loadBatches()[0]), 'One. Two.');
+  assert.equal(rc.current(id).lang, 'en');
+  assert.equal(rc.loadBatch(id).items[0].text, 'One.\nTwo.');
+});
+
+test('回包成功才删除列表、整批缓存和禅模式交接', () => {
+  store.clear(); signIn(); reqs = [];
+  const batch = rc.normalizeBatch(HANZI_BATCH);
+  rc.saveBatch(batch); rc.saveBatches([rc.normalizeBrief(batch)]); rc.setCurrent(batch);
+  const path = '/api/recognition/batch/delete';
+  routes = { [path]: { statusCode: 403, data: { ok: false } } };
+  rc.deleteBatch(batch.id, (ok, error) => { assert.equal(ok, false); assert.ok(error); });
+  assert.ok(rc.loadBatch(batch.id)); assert.ok(rc.current(batch.id));
+  routes[path] = { statusCode: 200, data: { ok: true } };
+  rc.deleteBatch(batch.id, (ok, error) => { assert.equal(ok, true); assert.equal(error, ''); });
+  assert.deepEqual(reqs[1].data, { token: 'T', id: batch.id });
+  assert.equal(rc.loadBatch(batch.id), null);
+  assert.equal(rc.current(batch.id), null);
+  assert.deepEqual(rc.loadBatches(), []);
+});
+
+test('字卡和课文的扩展区字可以提取、校验及回读，词语按汉字个数计数', () => {
+  const face = '𠮷'.repeat(8);
+  const item = { face, answer: 'jí' };
+  const draft = { ...HANZI_BATCH, items: [item] };
+  assert.deepEqual(rc.splitHanzi('𠮷田，㐀！一'), ['𠮷田', '㐀', '一']);
+  assert.ok(rc.HANZI_CHAR_RE.test('𠮷'));
+  assert.equal(rc.validateDraft(draft), '');
+  assert.equal(rc.normalizeBatch(draft).items[0].face, face);
+  assert.ok(rc.validateDraft({ ...draft, items: [{ ...item, face: face + '田' }] }));
+});
+
+test('删除前发出的详情请求即使迟到也不能恢复已删除的缓存', () => {
+  store.clear(); signIn();
+  const batch = rc.normalizeBatch(HANZI_BATCH);
+  const request = wx.request;
+  let oldRequest, result;
+  wx.request = options => { oldRequest = options; };
+  try {
+    rc.fetchBatch(batch.id, (data, error) => { result = [data, error]; });
+  } finally {
+    wx.request = request;
+  }
+  routes = {
+    '/api/recognition/batch/delete': { statusCode: 200, data: { ok: true } },
+    '/api/recognition/batch?': { statusCode: 404 },
+  };
+  rc.deleteBatch(batch.id, ok => assert.ok(ok));
+  oldRequest.success({ statusCode: 200, data: { ok: true, batch } });
+  assert.deepEqual(result, [null, 'notfound']);
+  assert.equal(rc.loadBatch(batch.id), null);
+});
+
+test('逐行检查编辑内容，拼音缺失或超出网页字段限制时保留原草稿且不发送', () => {
+  const draft = { ...HANZI_BATCH, items: [...HANZI_BATCH.items, { face: '口', answer: '' }] };
+  reqs = [];
+  rc.submitBatch(draft, (saved, err) => { assert.equal(saved, null); assert.match(err, /第 4 条.*拼音/); });
+  assert.equal(reqs.length, 0);
+  assert.equal(draft.items.length, 4);
+  assert.ok(rc.validateDraft({ ...draft, subject: 'words', items: [{ face: 'x'.repeat(201), answer: '甲' }] }));
+  assert.equal(rc.validateDraft({ ...draft, subject: 'image', items: [{ face: '看'.repeat(200) }, { extra: 'dog' }] }), '');
 });
 
 test('禅模式换卡:批次内顺序走一张,首尾循环;单张批次原地不动', () => {

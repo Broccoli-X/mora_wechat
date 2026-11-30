@@ -1,16 +1,11 @@
-<!-- 禅模式:批次内容一张一张认(与字母卡 zen 同款换卡动效,内容是家长录入的批次条目)。
-     ✕ 固定左上角——右上角是小程序胶囊按钮,放右侧会被遮住点不到。
-     学英语 / 识图:**正面只给主体**(词句 / 图片),点卡片翻面才显示意思(中文 / 名称 + 音标 / 英文)
-     ——小朋友在正面看不到任何提示;识汉字不翻面(汉字 + 拼音 + 组词一屏给全);
-     学文章也不翻面(无答案栏,全文即正面),整篇长文卡内可上下滚动,左右滑仍是换段。
-     卡面用 template 复用:旧卡(换卡动画期间滑出)与当前卡共用一套 markup,只换数据。 -->
+<!-- 切换时两张卡共用模板，离场卡保留翻面状态。 -->
 <template name="rcCard">
   <view class="accent" style="background:{{color}}"></view>
 
-  <!-- 学英语 / 识图:3D 翻面,答案那一面朝里 -->
   <view wx:if="{{flip}}" class="flip {{flipped ? 'flipped' : ''}}">
     <view class="face front">
-      <block wx:if="{{imgUrl}}">
+      <text wx:if="{{kind === 'hanzi'}}" class="zen-face zen-hanzi {{face.length > 2 ? 'zen-phrase' : ''}}" style="color:{{color}}">{{face}}</text>
+      <block wx:elif="{{imgUrl}}">
         <image wx:if="{{!failed}}" class="zen-img" src="{{imgUrl}}" mode="aspectFit"
                data-i="{{i}}" binderror="onImgError" />
         <text wx:else class="zen-emoji">{{face || '🖼️'}}</text>
@@ -35,19 +30,6 @@
       <text class="zen-art-text" style="color:{{color}}">{{text}}</text>
     </scroll-view>
     <text wx:else class="zen-art-text zen-art-{{artFs}}" style="color:{{color}}">{{text}}</text>
-  </block>
-
-  <!-- 识汉字:汉字 + 拼音 + 组词(不翻面) -->
-  <block wx:else>
-    <text class="zen-face zen-hanzi" style="color:{{color}}">{{face}}</text>
-    <view class="zen-row" wx:if="{{answer}}">
-      <text class="zen-lbl">{{labelA}}</text>
-      <text class="zen-val" style="color:{{color}}">{{answer}}</text>
-    </view>
-    <view class="zen-row ext" wx:if="{{extra}}">
-      <text class="zen-lbl">{{labelB}}</text>
-      <text class="zen-ext">{{extra}}</text>
-    </view>
   </block>
 </template>
 
@@ -80,7 +62,7 @@
       </view>
 
       <!-- 新卡:盖在旧卡上层,承担内容与交互 -->
-      <view class="zen-card in in-{{dir}}-{{seq % 2}}">
+      <view class="zen-card in in-{{dir}}-{{seq % 2}}" bindtap="onFlip">
         <template is="rcCard" data="{{...item}}" />
       </view>
     </view>

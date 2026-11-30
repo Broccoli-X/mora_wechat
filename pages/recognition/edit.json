@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "新增识记批次",
+  "usingComponents": {
+    "hanzi-picker": "/pages/recognition/hanzi-picker/hanzi-picker"
+  }
+}

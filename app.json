@@ -23,6 +23,7 @@
     "pages/chengyu/detail",
     "pages/recognition/recognition",
     "pages/recognition/batch",
+    "pages/recognition/edit",
     "pages/recognition/zen",
     "pages/math/methods",
     "pages/mine/mine",

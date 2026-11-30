@@ -1,0 +1,80 @@
+<view class="page">
+  <view wx:if="{{state === 'blocked'}}" class="state">当前家庭无法维护识记学习内容</view>
+  <view wx:elif="{{state === 'loading'}}" class="state">正在读取批次…</view>
+  <view wx:elif="{{state === 'error'}}" class="state">
+    <text>批次读取失败，请检查网络</text>
+    <button class="minor" bindtap="loadBatch">重试</button>
+  </view>
+  <view wx:elif="{{state === 'gone'}}" class="state">
+    <text>这个批次已删除</text>
+    <button class="minor" bindtap="back">返回批次列表</button>
+  </view>
+  <block wx:else>
+    <view class="card {{busy ? 'locked' : ''}}">
+      <view class="card-title">批次信息</view>
+      <view class="choices">
+        <button wx:for="{{kinds}}" wx:key="id" class="chip {{item.id === subject ? 'selected' : ''}}"
+          data-subject="{{item.id}}" bindtap="switchSubject">{{item.name}}</button>
+      </view>
+      <view class="label">批次名称</view>
+      <input class="field" maxlength="30" value="{{title}}" data-field="title" bindinput="setField"
+        placeholder="{{subject === 'article' ? '可选，留空将使用原文开头' : '给本批学习内容起一个名字'}}" />
+      <view class="label">日期</view>
+      <picker mode="date" value="{{day}}" data-field="day" bindchange="setField">
+        <view class="field pick-date">{{day}} <text>选择日期 ›</text></view>
+      </picker>
+      <view wx:if="{{subject === 'article'}}">
+        <view class="label">文章语言</view>
+        <radio-group data-field="lang" bindchange="setField" class="radio-line">
+          <label><radio value="zh" checked="{{lang === 'zh'}}" />语文</label>
+          <label><radio value="en" checked="{{lang === 'en'}}" />英语</label>
+        </radio-group>
+      </view>
+      <view class="label">备注</view>
+      <input class="field" maxlength="60" value="{{note}}" placeholder="可选" data-field="note" bindinput="setField" />
+    </view>
+    <view class="card {{busy ? 'locked' : ''}}">
+      <view class="row-heading">
+        <view class="card-title">学习内容</view><view class="muted">{{items.length}} / 60 条</view>
+      </view>
+      <hanzi-picker wx:if="{{subject === 'hanzi'}}" items="{{items}}" bind:add="onPickHanzi" />
+      <view wx:if="{{subject !== 'image'}}" class="paste-section">
+        <button class="minor" bindtap="togglePaste">{{showPaste ? '收起批量输入' : '批量输入'}}</button>
+        <block wx:if="{{showPaste}}">
+          <textarea class="field paragraph" maxlength="-1" value="{{paste}}" data-field="paste" bindinput="setField"
+            placeholder="{{subject === 'article' ? '粘贴课文，每行生成一段' : (subject === 'words' ? '每行一个英文单词或句子' : '用空格或换行分隔汉字、词语')}}" />
+          <label wx:if="{{subject === 'article'}}" class="switch-line">整篇存为一条
+            <switch checked="{{whole}}" bindchange="selectWhole" color="#5143a9" />
+          </label>
+          <button class="minor" bindtap="generate">添加到条目</button>
+        </block>
+      </view>
+      <view wx:for="{{items}}" wx:key="key" class="item">
+        <view class="row-heading"><text class="item-title">第 {{index + 1}} {{subject === 'article' ? '段' : '条'}}</text>
+          <button class="remove" data-i="{{index}}" bindtap="removeRow">移除</button>
+        </view>
+        <textarea wx:if="{{subject === 'article'}}" class="field paragraph" maxlength="2000" value="{{item.text}}"
+          placeholder="输入原文，可保留换行" data-i="{{index}}" data-field="text" bindinput="inputItem" />
+        <block wx:else>
+          <view wx:if="{{subject === 'image'}}" class="picture">
+            <image wx:if="{{item.img}}" mode="aspectFit" src="{{imgBase + item.img}}" />
+            <button class="minor" data-i="{{index}}" bindtap="chooseImage">{{item.img ? '更换图片' : '添加图片'}}</button>
+            <button wx:if="{{item.img}}" class="remove" data-i="{{index}}" bindtap="removeImage">移除图片</button>
+          </view>
+          <view class="label small">{{subject === 'hanzi' ? '汉字或词语' : (subject === 'words' ? '英文单词或句子' : '卡面文字')}}</view>
+          <input class="field" value="{{item.face}}" maxlength="{{subject === 'hanzi' ? 16 : 200}}"
+            data-i="{{index}}" data-field="face" bindinput="inputItem" placeholder="{{subject === 'image' ? '可填文字或 emoji' : '请输入'}}" />
+          <view class="label small">{{subject === 'hanzi' ? '拼音' : (subject === 'words' ? '中文释义' : '名称')}}</view>
+          <input class="field" value="{{item.answer}}" maxlength="60" data-i="{{index}}" data-field="answer" bindinput="inputItem"
+            placeholder="{{subject === 'image' ? '选填' : '请输入'}}" />
+          <view class="label small">{{subject === 'hanzi' ? '组词' : (subject === 'words' ? '音标' : '英文')}}</view>
+          <input class="field" value="{{item.extra}}" maxlength="40" data-i="{{index}}" data-field="extra" bindinput="inputItem" placeholder="选填" />
+        </block>
+      </view>
+      <button class="add" bindtap="addRow" disabled="{{items.length >= 60}}">{{subject === 'article' ? '＋ 添加一段' : '＋ 手动添加一条'}}</button>
+    </view>
+    <view wx:if="{{message}}" class="message">{{message}}</view>
+    <button class="save" disabled="{{busy}}" loading="{{busy}}" bindtap="save">{{editing ? '保存修改' : '保存批次'}}</button>
+    <button wx:if="{{editing}}" class="delete" disabled="{{busy}}" bindtap="deleteBatch">删除整个批次</button>
+  </block>
+</view>

@@ -1,18 +1,6 @@
-/* 识记学习(小程序端只读,不录入):内容来自 mora 网页端「识记练习录入」
-   recognition-edit.html——家长按次(批次)把要给孩子练的内容录进来、按学科分类,
-   小程序端只负责取来给孩子认读。两步接口取用(与网页端 server/README.md「六」同协议):
-     ① GET /api/recognition/batches[?subject=]  批次列表(**只有概要,没有条目**)
-     ② GET /api/recognition/batch?id=rb…        按批次取整批(含 items)
-   条目形状:识汉字 face 单字 + answer 拼音;学英语 face 是单词**或整句**(大小写照原样,
-   如 "Good morning, Miss Li.")+ answer 中文;识图 face(emoji)/img + answer 名称;
-   学文章 text 一段原文(一行一段或整篇带换行),没有答案栏。
-   客户端只做渲染保护、不重复服务端的字面校验(见 normalizeItem 注释)。
-   网页端口径「本站不出题、不记成绩」,服务端进度同步的 MODULES 白名单也不含
-   recognition(/api/progress 不收该 module),故本模块不带 ⭐ 掌握标记与进度上报,
-   禅模式只显示当前序号。本地缓存为第一读取点(离线可看已拉过的批次),拉取成功
-   再以服务端为真源覆盖。
-   识图图片本体:GET /api/image?id=<img>(不带 token,直接当图片地址用)。
-   权限:功能键 recognition(与网页端 FEATURES 同名),未开通整页不呈现。 */
+/* 识记学习与网页版识记录入共用批次接口。列表只含概要，打开批次再拉条目。
+   学习页可以读取本机缓存。维护页通过服务端确认写入后更新缓存。
+   识图图片地址使用 GET /api/image?id=<img>，功能权限键为 recognition。 */
 const auth = require('./auth');
 
 const API_BASE = 'https://www.tcued.com';
@@ -73,11 +61,16 @@ function weekdayCN(s) {
    故这里只挡「没东西可认」的条目,并把过长文本截到显示上限;规则以后再变也不会悄悄吃内容。 */
 const TITLE_MAX = 30;
 const NOTE_MAX = 60;
-const ANSWER_MAX = 30;     // 拼音/中文/名称(句子释义长一点也放得下,与网页端同款)
+const ANSWER_MAX = 60;     // 拼音/中文/名称(句子释义长一点也放得下,与网页端同款)
 const EXTRA_MAX = 40;      // 组词 / 音标 / 英文
 const ITEMS_MAX = 60;      // 一个批次最多多少条
-const FACE_MAX = 60;       // 学英语:单词或整句(与网页端 FACE_MAX 同款)
-const EMOJI_MAX = 8;       // 识汉字单字 / 识图 emoji 的显示长度
+const FACE_MAX = 200;       // 学英语:单词或整句(与网页端 FACE_MAX 同款)
+const HANZI_FACE_MAX = 8;  // 汉字或词语
+const HANZI = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u{20000}-\u{323af}]/u;
+const HANZI_CHAR_RE = new RegExp('^' + HANZI.source + '$', 'u');
+const HANZI_WORD_RE = new RegExp('^' + HANZI.source + '{1,8}$', 'u');
+const HANZI_RUNS = new RegExp(HANZI.source + '+', 'gu');
+const IMAGE_FACE_MAX = 200; // 识图文字也可是一句话
 const TEXT_MAX = 2000;     // 学文章一条原文的上限(一段或整篇存一条,与网页端 TEXT_MAX 同口径;
                            // 服务端写入时已拒收超长,这里截断只是防御)
 const PREVIEW_MAX = 48;    // 学文章网格卡预览字段的上限(展示以样式两行省略为准)
@@ -85,7 +78,7 @@ const IMG_ID_RE = /^img[0-9a-z]{4,30}$/;
 const BATCH_ID_RE = /^rb[0-9a-z]{4,30}$/;   // 与服务端 BATCH_ID 同款
 
 function clean(s, max) {
-  return typeof s === 'string' ? s.trim().slice(0, max) : '';
+  return typeof s === 'string' ? Array.from(s.trim()).slice(0, max).join('') : '';
 }
 
 function normalizeItem(subject, it) {
@@ -94,7 +87,7 @@ function normalizeItem(subject, it) {
     /* 学文章:条目就是一段原文(含换行照原样),没有答案栏;太长不静默截丢,只按上限防御 */
     const text = typeof it.text === 'string' ? it.text.trim() : '';
     if (!text) return null;                     // 没原文可读
-    return { text: text.slice(0, TEXT_MAX) };
+    return { text: clean(text, TEXT_MAX) };
   }
   const answer = clean(it.answer, ANSWER_MAX);
   const extra = clean(it.extra, EXTRA_MAX);
@@ -104,9 +97,9 @@ function normalizeItem(subject, it) {
     if (!face) return null;                     // 没字可认
     return { face: face, answer: answer, extra: extra };
   }
-  const face = clean(it.face, EMOJI_MAX);
+  const face = clean(it.face, subject === 'image' ? IMAGE_FACE_MAX : HANZI_FACE_MAX);
   if (subject === 'image') {
-    if (!face && !img) return null;             // 没图也没 emoji,没东西可认
+    if (!face && !img && !answer && !extra) return null;
     const o = { face: face, answer: answer, extra: extra };
     if (img) o.img = img;
     return o;
@@ -256,9 +249,7 @@ function itemView(subject, it, i) {
     imgUrl: img ? IMG_API + encodeURIComponent(img) : '',
     labelA: subject === 'hanzi' ? '拼音' : subject === 'words' ? '中文' : '名称',
     labelB: subject === 'hanzi' ? '组词' : subject === 'words' ? '音标' : '英文',
-    /* 学英语的词句、识图的图片:正面只给主体,点卡片翻面才是意思(小朋友看不到提示);
-       识汉字不翻面——汉字 + 拼音 + 组词本来就要一屏给全,拼音是认读的一部分 */
-    flip: subject !== 'hanzi',
+    flip: true,
     flipped: false,
   };
 }
@@ -337,6 +328,7 @@ function loadBatch(id) {
    都拿不到再由页面拉远端。id 不符(换了批次)时视为没有。
    交接还记下所属家庭:换家庭登录后本机缓存会被 purgeLocalFamilyData 清掉,
    内存里的交接若不带家庭判定会串上一家的内容(与本地缓存同一条隔离红线)。 */
+let writeRevision = 0; // 丢弃在本次维护操作前发出的旧读取结果
 let cur = null;
 let curFamily = '';
 
@@ -353,12 +345,15 @@ function current(id) {
 /* 拉批次列表:成功 done(列表);失败(未登录/离线/未开通)done(null) 由页面用缓存渲染。
    401 清会话弹登录门(与其它模块一致) */
 function fetchBatches(done) {
+  const revision = writeRevision;
   const token = auth.getToken();
   if (!token) { if (done) done(null); return; }
   wx.request({
     url: API_BASE + '/api/recognition/batches?token=' + encodeURIComponent(token),
     method: 'GET',
     success(res) {
+      if (token !== auth.getToken()) { if (done) done(null); return; }
+      if (revision !== writeRevision) { fetchBatches(done); return; }
       if (res.statusCode === 401) { auth.on401(); if (done) done(null); return; }
       const j = res.data;
       if (res.statusCode !== 200 || !j || !j.ok || !Array.isArray(j.batches)) {
@@ -376,6 +371,7 @@ function fetchBatches(done) {
 /* 拉某批整批内容:成功 done(批次, null);404 done(null, 'notfound')(批次被家长删了);
    离线 done(null, 'net');未登录 done(null, 'auth') */
 function fetchBatch(id, done) {
+  const revision = writeRevision;
   if (!BATCH_ID_RE.test(id || '')) { if (done) done(null, 'notfound'); return; }
   const token = auth.getToken();
   if (!token) { if (done) done(null, 'auth'); return; }
@@ -384,8 +380,10 @@ function fetchBatch(id, done) {
          '&id=' + encodeURIComponent(id),
     method: 'GET',
     success(res) {
+      if (token !== auth.getToken()) { if (done) done(null, 'auth'); return; }
+      if (revision !== writeRevision) { fetchBatch(id, done); return; }
       if (res.statusCode === 401) { auth.on401(); if (done) done(null, 'auth'); return; }
-      if (res.statusCode === 404) { if (done) done(null, 'notfound'); return; }
+      if (res.statusCode === 404) { forgetBatch(id); if (done) done(null, 'notfound'); return; }
       const j = res.data;
       const b = (res.statusCode === 200 && j && j.ok) ? normalizeBatch(j.batch) : null;
       if (!b) { if (done) done(null, 'bad'); return; }
@@ -393,6 +391,127 @@ function fetchBatch(id, done) {
       if (done) done(b, null);
     },
     fail() { if (done) done(null, 'net'); },
+  });
+}
+
+function newId() {
+  return 'rb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function splitHanzi(text) {
+  return String(text || '').match(HANZI_RUNS) || [];
+}
+
+function itemError(subject, item) {
+  if (!item) return '缺少内容';
+  if (subject === 'article') {
+    const value = (item.text || '').trim();
+    return value && Array.from(value).length <= TEXT_MAX ? '' : '请填写 1 至 2000 字的原文';
+  }
+  const face = (item.face || '').trim();
+  const answer = (item.answer || '').trim();
+  const extra = (item.extra || '').trim();
+  if (Array.from(answer).length > ANSWER_MAX || Array.from(extra).length > EXTRA_MAX) {
+    return '答案最多 60 字，补充说明最多 40 字';
+  }
+  if (subject === 'image') {
+    if (item.img && !IMG_ID_RE.test(item.img)) return '图片信息有误，请重新选图';
+    if (!face && !answer && !extra && !item.img) return '请添加图片或填写文字、名称、英文中的一项';
+    if (Array.from(face).length > IMAGE_FACE_MAX || /[\u0000-\u001f\u007f]/.test(face)) {
+      return '请填写一行 200 字以内的文字';
+    }
+  } else if (subject === 'hanzi') {
+    if (!HANZI_WORD_RE.test(face)) return '请填写 1 至 8 个汉字';
+    if (!answer) return '请填写拼音';
+  } else {
+    if (!face || Array.from(face).length > FACE_MAX || /[\u0000-\u001f\u007f\u4e00-\u9fff]/.test(face)) {
+      return '请填写 200 字以内的英文单词或句子';
+    }
+    if (!answer) return '请填写中文释义';
+  }
+  return '';
+}
+
+function validateDraft(b) {
+  if (!b || !BATCH_ID_RE.test(b.id || '')) return '批次编号无效，请重新打开';
+  if (KIND_IDS.indexOf(b.subject) < 0) return '请选择学习类型';
+  const title = (b.title || '').trim();
+  if (!title && b.subject !== 'article') return '请填写批次名称';
+  if (Array.from(title).length > TITLE_MAX) return '批次名称最多 30 字';
+  if (Array.from((b.note || '').trim()).length > NOTE_MAX) return '备注最多 60 字';
+  if (!parseDate(b.day)) return '请选择有效日期';
+  if (b.subject === 'article' && !['zh', 'en'].includes(b.lang)) return '请选择文章语种';
+  if (!Array.isArray(b.items) || !b.items.length || b.items.length > ITEMS_MAX) return '请添加 1 至 60 条学习内容';
+  for (let i = 0; i < b.items.length; i++) {
+    const error = itemError(b.subject, b.items[i]);
+    if (error) return '第 ' + (i + 1) + ' 条：' + error;
+  }
+  return '';
+}
+
+function postBatch(path, data, done) {
+  const token = auth.getToken();
+  if (!token) { done(null, '请先登录'); return; }
+  wx.request({
+    url: API_BASE + '/api/recognition/' + path,
+    method: 'POST',
+    header: { 'Content-Type': 'application/json' },
+    data: Object.assign({ token }, data),
+    success(res) {
+      if (token !== auth.getToken()) { done(null, '登录状态已改变，请重新打开'); return; }
+      const j = res.data || {};
+      if (res.statusCode === 401 || j.error === 'password change required') {
+        auth.on401();
+        done(null, '请重新登录');
+      } else if (res.statusCode === 403) {
+        done(null, '本家庭未开通识记学习');
+      } else if (res.statusCode === 200 && j.ok) {
+        done(j, '');
+      } else if (j.error === 'too large') {
+        done(null, '本批内容过长，请分为两个批次');
+      } else {
+        done(null, '操作失败，请核对内容后重试');
+      }
+    },
+    fail() { done(null, '连接失败，请检查网络后重试'); },
+  });
+}
+
+function submitBatch(draft, done) {
+  const error = validateDraft(draft);
+  if (error) { done(null, error); return; }
+  const batch = normalizeBatch(draft);
+  const first = batch.items[0];
+  batch.preview = clean(first.text || first.face, 20);
+  postBatch('batch', { batch }, (result, errorText) => {
+    if (!result || result.id !== batch.id) {
+      done(null, errorText || '保存结果异常，请刷新后重试');
+      return;
+    }
+    writeRevision++;
+    batch.updatedAt = Date.now();
+    saveBatch(batch);
+    saveBatches([normalizeBrief(batch), ...loadBatches().filter(b => b.id !== batch.id)]);
+    setCurrent(batch);
+    done(batch, '');
+  });
+}
+
+function forgetBatch(id) {
+  const cache = loadCache();
+  delete cache[id];
+  try { wx.setStorageSync(ITEM_KEY, cache); } catch (e) { /* 存储不可用 */ }
+  saveBatches(loadBatches().filter(b => b.id !== id));
+  if (current(id)) setCurrent(null);
+}
+
+function deleteBatch(id, done) {
+  if (!BATCH_ID_RE.test(id || '')) { done(false, '批次编号无效'); return; }
+  postBatch('batch/delete', { id }, (result, errorText) => {
+    if (!result) { done(false, errorText); return; }
+    writeRevision++;
+    forgetBatch(id);
+    done(true, '');
   });
 }
 
@@ -405,11 +524,11 @@ function stepIndex(curIdx, d, total) {
 
 module.exports = {
   API_BASE, IMG_API, KINDS, KIND_IDS, kindOf,
-  TITLE_MAX, NOTE_MAX, ANSWER_MAX, EXTRA_MAX, ITEMS_MAX, FACE_MAX, EMOJI_MAX, TEXT_MAX, PREVIEW_MAX,
+  TITLE_MAX, NOTE_MAX, ANSWER_MAX, EXTRA_MAX, ITEMS_MAX, FACE_MAX, HANZI_FACE_MAX, IMAGE_FACE_MAX, TEXT_MAX, PREVIEW_MAX,
   DATE_RE, IMG_ID_RE, BATCH_ID_RE, LIST_KEY, ITEM_KEY, LEGACY_ITEM_KEY,
   parseDate, fmtCN, weekdayCN,
   normalizeItem, normalizeBrief, normalizeBatch, sortBatches, statsOf, sections, titleOf,
   faceSize, answerSize, artSize, itemView, itemViews, batchView,
   loadBatches, saveBatches, loadBatch, saveBatch, setCurrent, current,
-  fetchBatches, fetchBatch, stepIndex,
+  fetchBatches, fetchBatch, HANZI_CHAR_RE, splitHanzi, newId, validateDraft, submitBatch, deleteBatch, stepIndex,
 };

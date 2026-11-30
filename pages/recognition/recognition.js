@@ -3,6 +3,8 @@ const auth = require('../../utils/auth');
 
 Page({
   data: {
+    manage: false,
+    allowed: false,
     blocked: false,     // 本家庭未开通「识记练习」:整页不呈现内容
     loading: true,      // 无缓存可看时的加载态(有缓存直接呈现,不闪)
     loadError: false,   // 拉取失败且本机没有缓存
@@ -12,16 +14,21 @@ Page({
     sections: [],       // 按学科分节(识汉字→学英语→识图,空科不呈现)
   },
 
+  onLoad(options) {
+    this.setData({ manage: !!options && options.manage === '1' });
+  },
+
   onShow() {
     /* 家长登录门 + recognition 功能权限(与网页端识记练习同一功能键) */
     auth.ensurePerm('recognition', allowed => {
-      if (!allowed) { this.setData({ blocked: true }); return; }
-      this.setData({ blocked: false });
+      if (!allowed) { this.setData({ blocked: true, allowed: false }); return; }
+      this.setData({ blocked: false, allowed: true });
       this.fetch();
     });
   },
 
   onPullDownRefresh() {
+    if (!this.data.allowed) { wx.stopPullDownRefresh(); return; }
     this.fetch(() => wx.stopPullDownRefresh());
   },
 
@@ -36,6 +43,7 @@ Page({
       this.render(cached);
       this.setData({ loading: false, loadError: false });
     } else {
+      this.render([]);
       this.setData({ loading: true, loadError: false });
     }
     rc.fetchBatches(list => {
@@ -56,10 +64,18 @@ Page({
     });
   },
 
-  /* 点批次卡:进批次详情(卡片网格),再点卡片进禅模式 */
+  toggleManage() {
+    if (this.data.allowed) this.setData({ manage: !this.data.manage });
+  },
+
+  addBatch() {
+    if (this.data.allowed) wx.navigateTo({ url: '/pages/recognition/edit' });
+  },
+
   onTapBatch(e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
-    wx.navigateTo({ url: '/pages/recognition/batch?id=' + id });
+    const page = this.data.manage ? 'edit' : 'batch';
+    wx.navigateTo({ url: '/pages/recognition/' + page + '?id=' + encodeURIComponent(id) });
   },
 });

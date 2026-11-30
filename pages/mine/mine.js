@@ -22,7 +22,8 @@ const guestData = {
   ptAllowed: false,   // 功能权限:未开通「积分」整块不呈现
   hwAllowed: false,   // 家长维护入口按各自权限呈现
   tdAllowed: false,
-  mtAllowed: false,   // 三个维护入口一个都没有时整块隐藏
+  recognitionAllowed: false,
+  mtAllowed: false,   // 没有维护权限时整块隐藏
 };
 
 Page({
@@ -52,16 +53,18 @@ Page({
     auth.openLogin();
   },
 
-  /* 功能权限:积分卡片看「积分」,维护入口各自看「作业/积分/代办」 */
+  /* 积分卡片和各维护入口按家庭权限呈现 */
   applyPerms(done) {
     const ptAllowed = auth.hasPerm('points');
     const hwAllowed = auth.hasPerm('homework');
     const tdAllowed = auth.hasPerm('todo');
+    const recognitionAllowed = auth.hasPerm('recognition');
     this.setData({
       ptAllowed: ptAllowed,
       hwAllowed: hwAllowed,
       tdAllowed: tdAllowed,
-      mtAllowed: ptAllowed || hwAllowed || tdAllowed,
+      recognitionAllowed,
+      mtAllowed: ptAllowed || hwAllowed || tdAllowed || recognitionAllowed,
     });
     if (!ptAllowed) { if (done) done(); return; }
     this.loadPoints(done);
@@ -71,11 +74,16 @@ Page({
   applyPermsIfChanged() {
     if (this.data.ptAllowed === auth.hasPerm('points') &&
         this.data.hwAllowed === auth.hasPerm('homework') &&
-        this.data.tdAllowed === auth.hasPerm('todo')) return;
+        this.data.tdAllowed === auth.hasPerm('todo') &&
+        this.data.recognitionAllowed === auth.hasPerm('recognition')) return;
     this.applyPerms();
   },
 
   /* ── 家长维护入口 ── */
+  goRecognitionEdit() {
+    wx.navigateTo({ url: '/pages/recognition/recognition?manage=1' });
+  },
+
   goHwEdit() {
     wx.navigateTo({ url: '/pages/hw-edit/hw-edit' });
   },

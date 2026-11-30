@@ -158,12 +158,16 @@ function validPoems(data) {
 /* 当前内容库:缓存(校验通过才采用,防脏缓存)→ 种子 */
 let cur = null;
 function dataset() {
-  if (cur) return cur.data;
+  const family = auth.getFamily();
+  if (cur && cur.family === family) return cur.data;
   try {
     const c = JSON.parse(wx.getStorageSync(CACHE_KEY) || 'null');
-    if (c && Array.isArray(c.data) && validPoems(c.data)) { cur = c; return c.data; }
+    if (c && (c.family === family || (!family && c.family == null)) && validPoems(c.data)) {
+      cur = { ...c, family };
+      return cur.data;
+    }
   } catch (e) { /* 缓存不可用走种子 */ }
-  cur = { updatedAt: 0, data: SEED };
+  cur = { family, updatedAt: 0, data: SEED };
   return cur.data;
 }
 
@@ -171,18 +175,21 @@ function dataset() {
    done(updated):有更新回 true,否则 false;401/403 弹登录门 */
 function refreshContent(done) {
   const token = auth.getToken();
+  const family = auth.getFamily();
   if (!token) { if (done) done(false); return; }
   wx.request({
     url: API_BASE + '/api/poems?token=' + encodeURIComponent(token),
     method: 'GET',
     success(res) {
+      if (token !== auth.getToken() || family !== auth.getFamily()) { if (done) done(false); return; }
       if (res.statusCode === 401 || res.statusCode === 403) { auth.on401(); if (done) done(false); return; }
       const j = res.data;
       if (!j || !j.ok || !Array.isArray(j.data)) { if (done) done(false); return; }
       if (!validPoems(j.data)) { if (done) done(false); return; }
       const ua = j.updatedAt || 0;
-      if (ua > (cur && cur.updatedAt || 0)) {
-        cur = { updatedAt: ua, data: j.data };
+      dataset();
+      if (ua > cur.updatedAt) {
+        cur = { family, updatedAt: ua, data: j.data };
         try { wx.setStorageSync(CACHE_KEY, JSON.stringify(cur)); } catch (e) { /* 存储失败本次内存生效 */ }
         if (done) done(true);
         return;

@@ -52,10 +52,9 @@
 .progress {
   display: inline-flex;
   align-items: center;
-  margin-top: 20rpx;
   background: #ffffff;
   border-radius: 999rpx;
-  padding: 14rpx 34rpx;
+  padding: 10rpx 24rpx;
   font-size: 27rpx;
   font-weight: 700;
   color: #4a3fa8;
@@ -225,3 +224,29 @@
   font-weight: 700;
   color: #7c8398;
 }
+
+.manage-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.manage-tools .mode-btn {
+  width: auto;
+  margin: 0;
+  padding: 10rpx 24rpx;
+  line-height: 1.4;
+  border-radius: 999rpx;
+  font-size: 27rpx;
+  color: #4a3fa8;
+  background: #fff;
+}
+.manage-tools .primary {
+  color: #fff;
+  background: #4a3fa8;
+}
+.edit-label { font-size: 25rpx; color: #4a3fa8; }

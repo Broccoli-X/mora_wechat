@@ -1,0 +1,34 @@
+<button wx:if="{{!opened}}" class="open" bindtap="open">从已有内容选字</button>
+<view wx:else class="panel">
+  <view class="heading">从已有内容选字</view>
+  <view class="sources">
+    <button wx:for="{{sources}}" wx:key="key" data-source="{{item.key}}" bindtap="switchSource"
+      class="source {{source === item.key ? 'active' : ''}}">{{item.name}}</button>
+  </view>
+  <picker wx:if="{{names.length}}" mode="selector" range="{{names}}" value="{{groupIndex}}" bindchange="changeGroup">
+    <view class="material"><text>{{names[groupIndex]}}</text><text class="arrow">⌄</text></view>
+  </picker>
+  <view wx:if="{{loading}}" class="status">正在加载…</view>
+  <view wx:elif="{{message}}" class="status">{{message}}
+    <button wx:if="{{source && sources.length}}" class="retry" bindtap="retry">重新加载</button>
+  </view>
+  <scroll-view wx:elif="{{choices.length}}" scroll-y class="scroll">
+    <view class="grid">
+      <view wx:for="{{choices}}" wx:key="i" class="choice {{item.checked ? 'selected' : ''}} {{item.disabled ? 'muted' : ''}}"
+        aria-role="checkbox" aria-checked="{{item.checked}}" aria-disabled="{{item.disabled}}" bindtap="toggleChoice" data-i="{{item.i}}">
+        <text class="check">{{item.checked ? '✓' : ''}}</text>
+        <text class="char">{{item.face}}</text>
+        <text class="pinyin">{{item.answer || '待补拼音'}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <view wx:if="{{!loading && choices.length && pages > 1}}" class="pages">
+    <button class="cancel" disabled="{{page === 0}}" data-step="-1" bindtap="turnPage">上一页</button>
+    <text>{{page + 1}} / {{pages}}</text>
+    <button class="cancel" disabled="{{page + 1 === pages}}" data-step="1" bindtap="turnPage">下一页</button>
+  </view>
+  <view class="actions">
+    <button class="cancel" bindtap="close">取消</button>
+    <button class="add" disabled="{{!selectedCount}}" bindtap="confirm">添加所选（{{selectedCount}}）</button>
+  </view>
+</view>
