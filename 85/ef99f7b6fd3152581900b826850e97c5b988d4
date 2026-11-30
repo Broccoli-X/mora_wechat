@@ -1,0 +1,35 @@
+pages/reading/detail.js
+  s_c04a149a3f63d7::t_21120fab1adae5 8,11-12
+  s_c04a149a3f63d7::t_cb677979293084 4-7,9-10,13-16,77,84
+tests/reading.test.js
+  s_c04a149a3f63d7::t_21120fab1adae5 136,144
+  s_c04a149a3f63d7::t_8236a963abbcc1 85,92,121,123-135,137-143,145-151,159-160,164-166
+utils/vendor/pinyin-pro-3.29.3/LICENSE
+  s_01a33c26ae1243::t_5a801eaef5794d 1-21
+utils/vendor/pinyin-pro-3.29.3/index.js
+  s_01a33c26ae1243::t_38d3a4fef53b89 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "85ef99f7b6fd3152581900b826850e97c5b988d4",
+  "prompts": {},
+  "sessions": {
+    "s_01a33c26ae1243": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22a61-4d07-7223-ba4f-776510c7c919",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    },
+    "s_c04a149a3f63d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b17-5f6e-7660-a680-daacab528e0d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    }
+  }
+}
