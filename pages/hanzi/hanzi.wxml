@@ -11,6 +11,11 @@
     <view class="head-sub">共 {{total}} 字 · 已掌握 {{masteredCount}} 字</view>
   </view>
 
+  <view class="hanzi-actions">
+    <button class="hanzi-action" bindtap="onTogglePinyin">{{pinyinHidden ? '显示全部拼音' : '隐藏全部拼音'}}</button>
+    <button wx:if="{{canEnterChars}}" class="hanzi-action hanzi-primary" bindtap="onEnterChars">录入汉字</button>
+  </view>
+
   <view class="hanzi-search">
     <input class="hanzi-search-input" value="{{query}}" placeholder="输入单个汉字搜索"
            confirm-type="search" bindinput="onSearchInput" />
@@ -20,7 +25,7 @@
     <view wx:if="{{searchResult}}" class="hanzi-search-result" role="button"
           bindtap="onTapSearchResult" hover-class="table-hover">
       <view class="hanzi-search-char">{{searchResult.char}}</view>
-      <view>{{searchResult.pinyin[0]}}</view>
+      <view wx:if="{{!pinyinHidden}}">{{searchResult.pinyin[0]}}</view>
       <view class="hanzi-search-group">{{searchResult.groupName}}</view>
     </view>
     <view wx:else class="hanzi-search-empty">没有找到这个字</view>

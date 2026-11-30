@@ -103,6 +103,14 @@
       </view>
       <text class="mt-arrow">›</text>
     </view>
+    <view class="mt-row" wx:if="{{hanziEditAllowed}}" bindtap="goHanziEntry" hover-class="link-hover">
+      <text class="mt-icon">字</text>
+      <view class="mt-col">
+        <text class="mt-name">汉字录入</text>
+        <text class="mt-desc">给识字卡片分组添加汉字、拼音和组词</text>
+      </view>
+      <text class="mt-arrow">›</text>
+    </view>
   </view>
 
   <!-- 家庭账号:登录态与退出(鉴权与网页端家长登录同源) -->

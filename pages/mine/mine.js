@@ -22,6 +22,7 @@ const guestData = {
   ptAllowed: false,   // 功能权限:未开通「积分」整块不呈现
   hwAllowed: false,   // 家长维护入口按各自权限呈现
   tdAllowed: false,
+  hanziEditAllowed: false,
   recognitionAllowed: false,
   mtAllowed: false,   // 没有维护权限时整块隐藏
 };
@@ -58,13 +59,15 @@ Page({
     const ptAllowed = auth.hasPerm('points');
     const hwAllowed = auth.hasPerm('homework');
     const tdAllowed = auth.hasPerm('todo');
+    const hanziEditAllowed = auth.hasPerm('hanzi_edit');
     const recognitionAllowed = auth.hasPerm('recognition');
     this.setData({
       ptAllowed: ptAllowed,
       hwAllowed: hwAllowed,
       tdAllowed: tdAllowed,
+      hanziEditAllowed,
       recognitionAllowed,
-      mtAllowed: ptAllowed || hwAllowed || tdAllowed || recognitionAllowed,
+      mtAllowed: ptAllowed || hwAllowed || tdAllowed || hanziEditAllowed || recognitionAllowed,
     });
     if (!ptAllowed) { if (done) done(); return; }
     this.loadPoints(done);
@@ -75,6 +78,7 @@ Page({
     if (this.data.ptAllowed === auth.hasPerm('points') &&
         this.data.hwAllowed === auth.hasPerm('homework') &&
         this.data.tdAllowed === auth.hasPerm('todo') &&
+        this.data.hanziEditAllowed === auth.hasPerm('hanzi_edit') &&
         this.data.recognitionAllowed === auth.hasPerm('recognition')) return;
     this.applyPerms();
   },
@@ -82,6 +86,10 @@ Page({
   /* ── 家长维护入口 ── */
   goRecognitionEdit() {
     wx.navigateTo({ url: '/pages/recognition/recognition?manage=1' });
+  },
+
+  goHanziEntry() {
+    wx.navigateTo({ url: '/pages/hanzi/entry' });
   },
 
   goHwEdit() {

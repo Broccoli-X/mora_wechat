@@ -37,6 +37,23 @@ const STROKE_DATA_KEY = 'mora-hanzi-stroke-data-v1';
 const MASTER_KEY = 'mora-hanzi-mastered-v1';
 const TS_KEY = 'mora-hanzi-mastered-ts-v1';
 const DEVICE_KEY = 'mora-device';
+const PINYIN_HIDDEN_KEY = 'mora-hanzi-pinyin-hidden';
+
+function isPinyinHidden() {
+  try { return wx.getStorageSync(PINYIN_HIDDEN_KEY) === true; }
+  catch (e) { return false; }
+}
+
+function togglePinyinHidden() {
+  const hidden = isPinyinHidden();
+  try {
+    wx.setStorageSync(PINYIN_HIDDEN_KEY, !hidden);
+    return !hidden;
+  } catch (e) {
+    wx.showToast({ title: '拼音设置保存失败，请重试', icon: 'none' });
+    return hidden;
+  }
+}
 
 /* 进度同步服务:与 utils/pinyin.js、网页端 lib/sync-config.js 同源。
    module=chars、itemKey=汉字,与网页端识字页(character-recognition.html)一致。
@@ -72,28 +89,62 @@ function currentDataset() {
   return dataset;
 }
 
-/* 拉 /api/hanzi:updatedAt 比本地新才替换并落盘。done(有更新传新 data,无更新/失败传 null) */
+/* 第二个回调参数是服务端确认的快照，录入时用其版本执行条件写入。 */
 function fetchDataset(done) {
   const token = auth.getToken();
   const family = auth.getFamily();
-  if (!token) { if (done) done(null); return; } /* 未登录:用种子 */
+  if (!token) { if (done) done(null); return; }
   wx.request({
     url: API_BASE + '/api/hanzi?token=' + encodeURIComponent(token),
     method: 'GET',
     success(res) {
       if (token !== auth.getToken() || family !== auth.getFamily()) { if (done) done(null); return; }
-      if (res.statusCode === 401) { auth.on401(); return; }
-      const j = res.data;
-      if (!(j && j.ok && j.data && Array.isArray(j.data.chars))) { if (done) done(null); return; }
-      const ua = j.updatedAt || 0;
-      const cur = currentDataset();
-      if (ua > (cur.updatedAt || 0)) {
-        dataset = { family, updatedAt: ua, data: j.data };
+      const j = res.data || {};
+      if (res.statusCode === 401 || j.error === 'password change required') { auth.on401(); return; }
+      if (res.statusCode !== 200 || !j.ok || !Number.isSafeInteger(j.updatedAt) ||
+          !(j.data === null || (j.data && Array.isArray(j.data.groups) && Array.isArray(j.data.chars)))) {
+        if (done) done(null);
+        return;
+      }
+      const snapshot = { family, updatedAt: j.updatedAt, data: j.data || HANZI_SEED };
+      const updated = snapshot.updatedAt > currentDataset().updatedAt;
+      if (updated) {
+        dataset = snapshot;
         saveDatasetStore(dataset);
-        if (done) done(j.data);
-      } else if (done) done(null);
+      }
+      if (done) done(updated ? snapshot.data : null, snapshot);
     },
     fail() { if (done) done(null); },
+  });
+}
+
+function saveDataset(snapshot, data, done) {
+  const token = auth.getToken();
+  const family = auth.getFamily();
+  if (!token || family !== snapshot.family) { done(401); return; }
+  const updatedAt = Date.now();
+  wx.request({
+    url: API_BASE + '/api/hanzi',
+    method: 'PUT',
+    header: { 'Content-Type': 'application/json' },
+    data: { token, data, updatedAt, expectedUpdatedAt: snapshot.updatedAt },
+    success(res) {
+      if (token !== auth.getToken() || family !== auth.getFamily()) { done(401); return; }
+      const j = res.data || {};
+      if (res.statusCode === 401 || j.error === 'password change required') auth.on401();
+      if (res.statusCode !== 200 || !j.ok) { done(res.statusCode || -1); return; }
+      if (!Number.isSafeInteger(j.updatedAt) || j.updatedAt <= snapshot.updatedAt) {
+        done('unconfirmed');
+        return;
+      }
+      const next = { family, data, updatedAt: j.updatedAt };
+      if (next.updatedAt >= currentDataset().updatedAt) {
+        dataset = next;
+        saveDatasetStore(next);
+      }
+      done(0, next);
+    },
+    fail() { done(-1); },
   });
 }
 
@@ -325,8 +376,8 @@ function pushItems(items) {
 function markMastered(key, done) {
   const map = loadMastered();
   if (done) map[key] = true; else delete map[key];
-  const now = Date.now();
   const ts = loadTs();
+  const now = Math.max(Date.now(), (Number(ts[key]) || 0) + 1);
   ts[key] = now;
   saveStore(map, ts);
   pushItems([{ itemKey: key, mastered: done ? 1 : 0, updatedAt: now }]);
@@ -338,8 +389,10 @@ function localItems() {
   const ts = loadTs();
   const now = Date.now();
   const valid = validKeys();
-  return Object.keys(map).filter(k => valid.has(k))
-    .map(k => ({ itemKey: k, mastered: 1, updatedAt: ts[k] || now }));
+  // 取消掌握后仍保留时间戳，离线重试或迟到的同步响应都按同一版本合并。
+  const keys = new Set([...Object.keys(map), ...Object.keys(ts)]);
+  return Array.from(keys).filter(k => valid.has(k))
+    .map(k => ({ itemKey: k, mastered: map[k] ? 1 : 0, updatedAt: ts[k] || now }));
 }
 
 /* 纯函数:合并本地/远端条目,同 itemKey 取 updatedAt 新者(相等取本地),与网页端一致 */
@@ -464,7 +517,8 @@ function countMasteredIn(g, masteredMap) {
 
 module.exports = {
   HANZI_SEED, ALL_KEY,
-  currentDataset, fetchDataset, viewIndex, findCard, isValidScope, scopeCards,
+  isPinyinHidden, togglePinyinHidden,
+  currentDataset, fetchDataset, saveDataset, splitPinyin, viewIndex, findCard, isValidScope, scopeCards,
   strokeDataSync, fetchStrokes, supplementStrokes, strokesCountSync,
   loadMastered, loadTs, saveStore, markMastered, syncMastered,
   mergeItems, itemsToPush, localItems, deviceName,

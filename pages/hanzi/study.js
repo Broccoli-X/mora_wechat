@@ -8,6 +8,7 @@ Page({
     total: 0,
     masteredCount: 0,
     percent: 0,
+    pinyinHidden: false,
   },
 
   onLoad(options) {
@@ -49,11 +50,21 @@ Page({
     const masteredCount = hz.countMasteredIn(g, masteredMap);
     this.setData({
       g,
+      pinyinHidden: hz.isPinyinHidden(),
       groups,
       total,
       masteredCount,
       percent: total ? Math.round((masteredCount / total) * 100) : 0,
     });
+  },
+
+  onTogglePinyin() {
+    this.setData({ pinyinHidden: hz.togglePinyinHidden() });
+  },
+
+  onStartZen() {
+    if (!this.data.total) return;
+    wx.navigateTo({ url: '/pages/hanzi/zen?g=' + encodeURIComponent(this.data.g) });
   },
 
   onToggleStar(e) {

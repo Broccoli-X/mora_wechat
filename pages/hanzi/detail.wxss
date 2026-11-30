@@ -1,3 +1,5 @@
+@import "actions.wxss";
+
 .page {
   min-height: 100vh;
   box-sizing: border-box;
@@ -17,12 +19,13 @@
 }
 
 .d-py {
+  display: block;
   font-size: 68rpx;
   font-weight: 900;
   letter-spacing: 4rpx;
 }
 
-/* 田字格:米白底 + 柔红实线外框 + 虚线十字中线,canvas 渲染其上 */
+/* 田字格 */
 .hw-box {
   position: relative;
   width: 380rpx;
@@ -54,12 +57,21 @@
   border-top: 2rpx dashed #e6a0a0;
 }
 
-.hw-canvas {
+.stroke-image {
   position: absolute;
   left: 0;
   top: 0;
-  width: 100%;
-  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.card-renderer {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
 .hw-char {
@@ -164,6 +176,8 @@
 }
 
 .stroke-step {
+  position: relative;
+  overflow: hidden;
   display: block;
   width: 150rpx;
   height: 150rpx;

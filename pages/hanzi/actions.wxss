@@ -1,0 +1,30 @@
+.hanzi-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  padding: 16rpx 0;
+}
+
+button.hanzi-action {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background: #edf4f3;
+  color: #195f58;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.hanzi-action::after {
+  border: none;
+}
+
+button.hanzi-primary {
+  color: #fff;
+  background: #226d65;
+}

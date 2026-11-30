@@ -1,0 +1,65 @@
+<view wx:if="{{item.py}}" class="d-top">
+  <button wx:if="{{pinyinHidden}}" class="hanzi-action" bindtap="onToggleCardPinyin">{{pinyinRevealed ? '收起拼音' : '展开拼音'}}</button>
+  <text wx:if="{{!pinyinHidden || pinyinRevealed}}" class="d-py" style="color:{{pyColor}}">{{item.py}}</text>
+</view>
+
+<!-- 整字与逐笔图都随卡片内容滚动；没有笔画数据时显示楷体。 -->
+<view class="hw-box">
+  <view class="hw-line hw-v"></view>
+  <view class="hw-line hw-h"></view>
+  <image wx:if="{{strokeImage}}" class="stroke-image" src="{{strokeImage}}" mode="scaleToFill"
+         style="width:{{sheetColumns * 100 / 3}}%;height:{{sheetRows * 100 / 3}}%" aria-label="{{item.char}}" />
+  <text wx:else class="hw-char">{{item.char}}</text>
+</view>
+
+<view wx:if="{{strokeCount}}" class="d-strokecount">「 {{item.char}} 」共 <text class="d-stroke-num">{{strokeCount}}</text> 笔</view>
+<view wx:elif="{{showStrokeOrder && strokeUnavailable}}" class="d-strokecount">暂无笔顺数据</view>
+
+<!-- 注音三色分解:声母蓝 / 介母橙 / 韵母粉(与网页端一致) -->
+<view wx:if="{{item.py && (!pinyinHidden || pinyinRevealed)}}" class="d-decomp">
+  <view class="d-lab">注音分解 · {{item.py}}</view>
+  <view class="phono">
+    <view wx:if="{{item.sm}}" class="ph-cell">
+      <text class="ph ph-ip">{{item.sm}}</text>
+      <text class="ph-tag tag-ip">声母</text>
+    </view>
+    <view wx:if="{{item.md}}" class="ph-cell">
+      <text class="ph ph-md">{{item.md}}</text>
+      <text class="ph-tag tag-md">介母</text>
+    </view>
+    <view wx:if="{{item.fn}}" class="ph-cell">
+      <text class="ph ph-fn">{{item.fn}}</text>
+      <text class="ph-tag tag-fn">韵母</text>
+    </view>
+  </view>
+</view>
+
+<!-- 笔顺分解:第 k 格用红色标出当前笔画 -->
+<view wx:if="{{steps.length}}" class="d-order">
+  <view class="d-lab">笔顺分解(共 {{strokeCount}} 笔,按顺序逐笔)</view>
+  <view class="strokes">
+    <view wx:for="{{steps}}" wx:for-item="s" wx:key="number" class="ss-cell">
+      <view class="stroke-step">
+        <image class="stroke-image" src="{{strokeImage}}" mode="scaleToFill" aria-hidden="true"
+               style="width:{{sheetColumns * 100}}%;height:{{sheetRows * 100}}%;left:-{{s.x * 100}}%;top:-{{s.y * 100}}%" />
+      </view>
+      <text class="ss-no">第 {{s.number}} 笔</text>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{item.word}}" class="d-word">多音字 · 组词「{{item.word}}」锁定读音</view>
+
+<view
+  class="d-master {{item.mastered ? 'd-master-on' : ''}}"
+  aria-role="button"
+  aria-label="{{item.mastered ? '取消已掌握' : '标为已掌握'}}"
+  hover-class="d-master-hover"
+  bindtap="onToggleMaster"
+>{{item.mastered ? '✓ 已掌握' : '☆ 标为已掌握'}}</view>
+
+<view class="d-nav">
+  <view class="d-btn d-prev" hover-class="d-btn-hover" bindtap="onPrev">⬅️ 上一个</view>
+  <view class="d-pos">{{pos}} / {{total}}</view>
+  <view class="d-btn d-next" hover-class="d-btn-hover" bindtap="onNext">下一个 ➡️</view>
+</view>

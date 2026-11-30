@@ -1,0 +1,37 @@
+<view class="page">
+  <view wx:if="{{blocked}}" class="panel">本家庭未开通汉字录入权限</view>
+  <view wx:elif="{{loading}}" class="panel">正在读取字库…</view>
+  <view wx:elif="{{loadError}}" class="panel">
+    <view>字库读取失败，请检查网络后重试</view>
+    <button size="mini" bindtap="reload">重试</button>
+  </view>
+  <block wx:else>
+    <view class="panel">
+      <view class="label">卡片分组</view>
+      <picker range="{{groupNames}}" value="{{groupIndex}}" bindchange="selectGroup" disabled="{{saving}}">
+        <view class="field select">{{groupNames[groupIndex] || '请选择分组'}} <text>⌄</text></view>
+      </picker>
+      <input wx:if="{{newGroup}}" class="field" value="{{groupName}}" placeholder="新分组名称"
+             maxlength="80" disabled="{{saving}}" bindinput="inputGroupName" />
+      <view class="label spaced">要录入的汉字</view>
+      <textarea class="field chars" value="{{text}}" placeholder="输入或粘贴汉字，例如：春风吹"
+                maxlength="-1" disabled="{{saving}}" bindinput="inputText" auto-height />
+      <view class="hint" wx:if="{{skipped}}">本组已有，已跳过：{{skipped}}</view>
+    </view>
+    <view class="panel" wx:if="{{rows.length}}">
+      <view class="label">核对读音 · {{rows.length}} 张卡片</view>
+      <view class="row" wx:for="{{rows}}" wx:key="char">
+        <text class="glyph">{{item.char}}</text>
+        <view class="inputs">
+          <input class="field" value="{{item.full}}" placeholder="带调拼音，如 chūn" maxlength="24"
+                 data-i="{{index}}" data-field="full" disabled="{{saving}}" bindinput="inputRow" />
+          <view wx:if="{{item.readings}}" class="hint">可选读音：{{item.readings}}</view>
+          <input class="field" value="{{item.word}}" placeholder="组词（选填）" maxlength="30"
+                 data-i="{{index}}" data-field="word" disabled="{{saving}}" bindinput="inputRow" />
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{message}}" class="feedback" aria-role="alert">{{message}}</view>
+    <button class="save" bindtap="save" disabled="{{!rows.length || saving}}" loading="{{saving}}">保存字卡</button>
+  </block>
+</view>

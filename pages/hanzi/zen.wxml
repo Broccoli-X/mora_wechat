@@ -1,0 +1,33 @@
+<view class="zen" style="padding-top:calc({{statusBarH}}px + 46px)"
+      bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
+  <view class="zen-close" style="top:{{statusBarH + 6}}px" aria-role="button"
+        aria-label="退出专注学习" bindtap="onClose">✕</view>
+  <block wx:if="{{item}}">
+    <view class="zen-stage">
+      <view wx:if="{{prev}}" class="zen-card out out-{{dir}}-{{seq % 2}} {{prev.mastered ? 'learned' : ''}}" aria-hidden="true">
+        <view class="accent" style="background:{{prev.color}}"></view>
+        <view class="star {{prev.mastered ? 'star-on' : ''}}">{{prev.mastered ? '⭐' : '☆'}}</view>
+        <view class="card-interior">
+          <text wx:if="{{prev.py}}" class="d-py" style="color:{{prev.pyColor}}">{{prev.py}}</text>
+          <view class="hw-box">
+            <view class="hw-line hw-v"></view>
+            <view class="hw-line hw-h"></view>
+            <text class="hw-char">{{prev.char}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="zen-card in in-{{dir}}-{{seq % 2}} {{item.mastered ? 'learned' : ''}}">
+        <view class="accent" style="background:{{item.color}}"></view>
+        <view class="star {{item.mastered ? 'star-on' : ''}}" aria-role="button"
+              aria-label="{{item.mastered ? '取消已掌握' : '标为已掌握'}}"
+              catchtap="onToggleMaster">{{item.mastered ? '⭐' : '☆'}}</view>
+        <view wx:for="{{[seq]}}" wx:for-item="cardSequence" wx:key="*this" class="card-scroll card-interior">
+          <include src="./card-content.wxml" />
+        </view>
+      </view>
+    </view>
+    <view class="zen-hint">{{total > 1 ? '← 左右滑动换字 · 点 ⭐ 标记已掌握 →' : '点 ⭐ 标记已掌握'}}</view>
+  </block>
+  <view wx:else class="zen-chip">{{status}}</view>
+</view>
+<canvas type="2d" id="card-renderer" class="card-renderer" aria-hidden="true"></canvas>
