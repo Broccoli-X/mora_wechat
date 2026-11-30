@@ -1,6 +1,19 @@
 const auth = require('../../utils/auth');
 const reading = require('../../utils/reading');
 
+function splitNote(text) {
+  if (!text) return [];
+  const { pinyin } = require('../../utils/vendor/pinyin-pro-3.29.3/index');
+  // 整段取音以区分多音字。标点和未收录字保留位置，避免后续读音错位。
+  const readings = pinyin(text, { type: 'array', toneType: 'symbol', nonZh: 'spaced', toneSandhi: true });
+  const tokens = reading.splitText(text);
+  for (const token of tokens) {
+    const syllable = readings[token.index];
+    if (token.isHan && syllable && syllable !== token.char) token.pinyin = syllable;
+  }
+  return tokens;
+}
+
 Page({
   data: {
     article: null, paragraphs: [], titleTokens: [], titleAnnotated: false, hidePinyin: false,
@@ -61,14 +74,14 @@ Page({
       const titleTokens = reading.splitText(article.title, article.pinyin);
       const paragraphs = article.paragraphs.map((p, index) => ({
         index, tokens: reading.splitText(p.text, p.pinyin), annotated: Boolean(p.pinyin), note: Boolean(p.note),
-        noteTokens: p.note ? reading.splitText(p.note) : [], noteOpen: false,
+        noteTokens: splitNote(p.note), noteOpen: false,
       }));
       const scope = this.scope();
       this.setData({
         article: { id, revision: article.revision, progressKey: article.progressKey,
           caption: reading.caption(article), author: article.author || '' },
         titleTokens, titleAnnotated: Boolean(article.pinyin), paragraphs, loading: false,
-        titleNoteTokens: reading.splitText(article.titleNote || ''), titleNoteOpen: false,
+        titleNoteTokens: splitNote(article.titleNote), titleNoteOpen: false,
         pos: scope.findIndex(item => item.id === id) + 1, total: scope.length,
         read: reading.isRead(article.progressKey),
       });

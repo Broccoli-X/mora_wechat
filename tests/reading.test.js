@@ -82,12 +82,14 @@ test('入口、正文、注解和独立笔顺组件完成接线', () => {
   assert.match(detail, /catchtap="tapChar"/);
   assert.match(detail, /tokens: item\.noteTokens/);
   assert.match(detail, /tokens: titleNoteTokens/);
+  assert.match(detail, /data-pinyin="{{token.pinyin}}"/);
   assert.ok(detail.includes('<text>标题注解</text>') && detail.includes('<text>注解</text>'));
   assert.match(detail, /wx:if="{{article.author}}"/);
   assert.match(detail, /<stroke-sheet[^>]+article-id="{{article.id}}"[^>]+bind:close="closeStroke"/);
   assert.match(detail, /<page-meta page-style="{{strokeChar \? 'overflow: hidden;/);
   const sheet = read('pages/reading/stroke-sheet/stroke-sheet.wxml');
   const sheetJs = read('pages/reading/stroke-sheet/stroke-sheet.js');
+  assert.match(sheet, /wx:if="{{pinyin && !hidePinyin}}"[^>]*>{{pinyin}}/);
   const scrollArea = sheet.match(/<scroll-view[\s\S]*?<\/scroll-view>/)[0];
   assert.match(scrollArea, /<image.+src="{{imagePath}}"/);
   assert.doesNotMatch(scrollArea, /<canvas/);
@@ -116,8 +118,37 @@ test('小程序补到的笔顺写入识字卡片与文章共用缓存', () => {
   assert.deepEqual(hanzi.strokeDataSync(char), { strokes });
 });
 
-test('从文章补笔顺使用课文 ID 和语境拼音，无笔顺时也刷新已写入的卡片', () => {
+test('标题和段落注解按语境显示笔顺拼音，隐藏后补笔顺仍将读音写入卡片', async () => {
   const { requests, storage } = setup();
+  let pageDef;
+  global.Page = def => { pageDef = def; };
+  const detailPath = require.resolve('../pages/reading/detail');
+  delete require.cache[detailPath];
+  require(detailPath);
+  wx.setNavigationBarTitle = () => {};
+  const page = {
+    ...pageDef, data: { ...pageDef.data },
+    setData(value) { Object.assign(this.data, value); },
+  };
+  page.onLoad({ id: 'seed-1' });
+  const opened = page.open('seed-1');
+  requests.shift().success({ statusCode: 200, data: { ok: true, data: {
+    id: 'seed-1', title: '着', pinyin: 'zhuó', titleNote: '𠮷，着手',
+    grade: 1, volume: '上册', paragraphs: [{ text: '跟着', pinyin: 'gēn zhe', note: 'A，睡着了' }],
+  } } });
+  await opened;
+  assert.equal(page.data.titleTokens[0].pinyin, 'zhuó');
+  assert.equal(page.data.paragraphs[0].tokens[1].pinyin, 'zhe');
+  assert.equal(page.data.titleNoteTokens[0].pinyin, '');
+  page.tapChar({ currentTarget: { dataset: page.data.titleNoteTokens[2] } });
+  assert.equal(page.data.strokePinyin, 'zhuó');
+  page.closeStroke();
+  const noteChar = page.data.paragraphs[0].noteTokens[3];
+  page.tapChar({ currentTarget: { dataset: noteChar } });
+  assert.equal(page.data.strokeChar, '着');
+  assert.equal(page.data.strokePinyin, 'zháo');
+  page.togglePinyin();
+
   const componentPath = require.resolve('../pages/reading/stroke-sheet/stroke-sheet');
   let component;
   global.Component = def => { component = def; };
@@ -125,11 +156,14 @@ test('从文章补笔顺使用课文 ID 和语境拼音，无笔顺时也刷新�
   require(componentPath);
   const state = {
     ...component.methods,
-    active: true,
-    data: { ...component.data, char: '着', pinyin: 'zháo', hidePinyin: true, articleId: 'seed-1', canSupplement: true },
+    data: { ...component.data, char: page.data.strokeChar, pinyin: page.data.strokePinyin,
+      hidePinyin: page.data.hidePinyin, articleId: page.data.article.id },
     setData(value) { Object.assign(this.data, value); },
   };
 
+  component.lifetimes.ready.call(state);
+  requests.shift().success({ statusCode: 404, data: { ok: false, error: 'stroke not found' } });
+  assert.equal(state.data.canSupplement, true);
   state.supplement();
   const request = requests.shift();
   assert.match(request.url, /\/api\/hanzi-stroke\/supplement$/);
