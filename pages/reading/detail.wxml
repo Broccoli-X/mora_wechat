@@ -43,7 +43,7 @@
         </view>
       </view>
       <view wx:for="{{paragraphs}}" wx:key="index" class="reading-paragraph">
-        <view class="reading-line reading-body-text">
+        <view class="reading-line reading-body-text {{item.indent ? 'reading-indent' : ''}}">
           <template is="chars" data="{{tokens: item.tokens, showPy: item.annotated, hide: hidePinyin}}" />
         </view>
         <view wx:if="{{item.note}}" class="reading-note">

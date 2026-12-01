@@ -78,7 +78,7 @@ Page({
       const titleTokens = reading.splitText(article.title, article.pinyin);
       const paragraphs = article.paragraphs.map((p, index) => ({
         index, tokens: reading.splitText(p.text, p.pinyin), annotated: Boolean(p.pinyin), note: Boolean(p.note),
-        noteTokens: splitNote(p.note), noteOpen: false,
+        indent: p.indent !== false, noteTokens: splitNote(p.note), noteOpen: false,
       }));
       const scope = this.scope();
       this.setData({

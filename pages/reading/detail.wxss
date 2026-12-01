@@ -65,6 +65,12 @@ page {
   font-size: 42rpx;
 }
 
+.reading-indent::before {
+  content: "";
+  display: inline-block;
+  width: 2em;
+}
+
 .reading-line {
   line-height: 0;
 }

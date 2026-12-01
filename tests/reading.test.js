@@ -167,10 +167,14 @@ test('标题和段落注解按语境显示笔顺拼音，隐藏后补笔顺仍�
   const opened = page.open('seed-1');
   requests.shift().success({ statusCode: 200, data: { ok: true, data: {
     id: 'seed-1', title: '着', pinyin: 'zhuó', titleNote: '𠮷，着手',
-    grade: 1, volume: '上册', paragraphs: [{ text: '跟着', pinyin: 'gēn zhe', note: 'A，睡着了' }],
+    grade: 1, volume: '上册', paragraphs: [
+      { text: '跟着', pinyin: 'gēn zhe', note: 'A，睡着了' },
+      { text: '接上段', indent: false }, { text: '新一段', indent: true },
+    ],
   } } });
   await opened;
   assert.equal(page.data.titleTokens[0].pinyin, 'zhuó');
+  assert.deepEqual(page.data.paragraphs.map(p => p.indent), [true, false, true]);
   assert.equal(page.data.paragraphs[0].tokens[1].pinyin, 'zhe');
   assert.equal(page.data.titleNoteTokens[0].pinyin, '');
   page.tapChar({ currentTarget: { dataset: page.data.titleNoteTokens[2] } });
