@@ -1,0 +1,22 @@
+pages/reading/detail.wxss
+  s_420d4943ea772d::t_b943409f42b6cf 157,164-165
+  s_420d4943ea772d::t_2e285c9afe0419 166-167
+pages/reading/detail.wxml
+  s_420d4943ea772d::t_b943409f42b6cf 63,65,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "5db082f74bbf5b9ff6b2ff109d88841e7871f776",
+  "prompts": {},
+  "sessions": {
+    "s_420d4943ea772d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23057-7933-70b2-a00f-11c41820485b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    }
+  }
+}
