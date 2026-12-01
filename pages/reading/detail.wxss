@@ -154,16 +154,15 @@ page {
   font-weight: 700;
 }
 
-.study-char-row {
-  width: 100%;
-  white-space: nowrap;
-}
-
-.study-words {
+.study-entries {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12rpx 20rpx;
+}
+
+.study-characters {
+  column-gap: 8rpx;
 }
 
 .study-entry {
@@ -174,10 +173,6 @@ page {
 .study-words .study-entry {
   max-width: 100%;
   flex-wrap: wrap;
-}
-
-.study-char-row .study-entry {
-  margin-right: 8rpx;
 }
 
 .study-entry .reading-glyph {

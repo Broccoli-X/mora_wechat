@@ -60,13 +60,13 @@
 
     <view wx:if="{{characters.length}}" class="reading-study">
       <view class="study-title">生字</view>
-      <scroll-view scroll-x class="study-char-row">
+      <view class="study-entries study-characters">
         <template is="study-entries" data="{{entries: characters, hide: hidePinyin}}" />
-      </scroll-view>
+      </view>
     </view>
     <view wx:if="{{words.length}}" class="reading-study">
       <view class="study-title">词语</view>
-      <view class="study-words">
+      <view class="study-entries study-words">
         <template is="study-entries" data="{{entries: words, hide: hidePinyin}}" />
       </view>
     </view>
