@@ -141,6 +141,65 @@ page {
   font-size: 34rpx;
 }
 
+.reading-study {
+  margin: 24rpx 0;
+  padding-top: 16rpx;
+  border-top: 2rpx solid #e7d8bc;
+}
+
+.study-title {
+  margin-bottom: 10rpx;
+  color: #315e4d;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.study-char-row {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.study-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12rpx 20rpx;
+}
+
+.study-entry {
+  display: inline-flex;
+  vertical-align: bottom;
+}
+
+.study-words .study-entry {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.study-char-row .study-entry {
+  margin-right: 8rpx;
+}
+
+.study-entry .reading-glyph {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.study-entry .reading-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 80rpx;
+  height: 80rpx;
+  border: 2rpx solid #aab99d;
+  background-color: #fffbed;
+  background-image: linear-gradient(to right, transparent 49%, #d4ddcb 49%, #d4ddcb 51%, transparent 51%),
+    linear-gradient(to bottom, transparent 49%, #d4ddcb 49%, #d4ddcb 51%, transparent 51%);
+  font-family: "Kaiti SC", KaiTi, serif;
+  font-size: 54rpx;
+}
+
 .reading-status {
   padding: 30rpx;
   color: #615746;

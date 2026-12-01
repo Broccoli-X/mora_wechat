@@ -13,6 +13,11 @@
     </view>
   </block>
 </template>
+<template name="study-entries">
+  <view wx:for="{{entries}}" wx:key="index" class="study-entry">
+    <template is="chars" data="{{tokens: item.tokens, showPy: true, hide: hide}}" />
+  </view>
+</template>
 <view class="reading-detail">
   <view wx:if="{{loading}}" class="reading-status">正在加载文章…</view>
   <view wx:elif="{{message}}" class="reading-status">
@@ -50,6 +55,19 @@
             <template is="chars" data="{{tokens: item.noteTokens, showPy: false}}" />
           </view>
         </view>
+      </view>
+    </view>
+
+    <view wx:if="{{characters.length}}" class="reading-study">
+      <view class="study-title">生字</view>
+      <scroll-view scroll-x class="study-char-row">
+        <template is="study-entries" data="{{entries: characters, hide: hidePinyin}}" />
+      </scroll-view>
+    </view>
+    <view wx:if="{{words.length}}" class="reading-study">
+      <view class="study-title">词语</view>
+      <view class="study-words">
+        <template is="study-entries" data="{{entries: words, hide: hidePinyin}}" />
       </view>
     </view>
 

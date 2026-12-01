@@ -14,10 +14,14 @@ function splitNote(text) {
   return tokens;
 }
 
+function studyEntries(entries = []) {
+  return entries.map((entry, index) => ({ index, tokens: reading.splitText(entry.text, entry.pinyin) }));
+}
+
 Page({
   data: {
     article: null, paragraphs: [], titleTokens: [], titleAnnotated: false, hidePinyin: false,
-    titleNoteTokens: [], titleNoteOpen: false,
+    titleNoteTokens: [], titleNoteOpen: false, characters: [], words: [],
     pos: 0, total: 0, read: false, loading: true, message: '',
     strokeChar: '', strokePinyin: '',
   },
@@ -82,6 +86,7 @@ Page({
           caption: reading.caption(article), author: article.author || '' },
         titleTokens, titleAnnotated: Boolean(article.pinyin), paragraphs, loading: false,
         titleNoteTokens: splitNote(article.titleNote), titleNoteOpen: false,
+        characters: studyEntries(article.characters), words: studyEntries(article.words),
         pos: scope.findIndex(item => item.id === id) + 1, total: scope.length,
         read: reading.isRead(article.progressKey),
       });

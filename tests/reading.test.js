@@ -101,6 +101,39 @@ test('入口、正文、注解和独立笔顺组件完成接线', () => {
 });
 
 
+test('阅读详情按词分组展示已保存的生字和词语读音，切到旧文章时清空', async () => {
+  const { requests } = setup();
+  let definition;
+  global.Page = page => { definition = page; };
+  const detailPath = require.resolve('../pages/reading/detail');
+  delete require.cache[detailPath];
+  require(detailPath);
+  wx.setNavigationBarTitle = () => {};
+  const page = { ...definition, data: { ...definition.data },
+    setData(values) { Object.assign(this.data, values); } };
+  page.onLoad({ id: 'new' });
+  async function open(id, fields) {
+    const pending = page.open(id);
+    requests.shift().success({ statusCode: 200, data: { ok: true, data: {
+      id, title: '练习', grade: 1, volume: '上册', paragraphs: [], ...fields,
+    } } });
+    await pending;
+  }
+  await open('new', {
+    characters: [{ text: '乐', pinyin: 'lè' }],
+    words: [{ text: '音乐', pinyin: 'yīn yuè' }, { text: '快乐', pinyin: 'kuài lè' }],
+  });
+  assert.equal(page.data.characters[0].tokens[0].pinyin, 'lè');
+  assert.deepEqual(page.data.words.map(w => w.tokens.map(t => t.pinyin)), [['yīn', 'yuè'], ['kuài', 'lè']]);
+  page.togglePinyin();
+  page.tapChar({ currentTarget: { dataset: page.data.words[0].tokens[1] } });
+  assert.equal(page.data.hidePinyin, true);
+  assert.equal(page.data.strokePinyin, 'yuè');
+  await open('old', {});
+  assert.deepEqual(page.data.characters, []);
+  assert.deepEqual(page.data.words, []);
+});
+
 test('小程序补到的笔顺写入识字卡片与文章共用缓存', () => {
   const { requests } = setup();
   const hanzi = require('../utils/hanzi');
