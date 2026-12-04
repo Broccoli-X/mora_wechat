@@ -1,0 +1,5 @@
+{
+  "navigationBarTitleText": "识字分类卡",
+  "enablePullDownRefresh": true,
+  "usingComponents": { "stroke-sheet": "/pages/reading/stroke-sheet/stroke-sheet" }
+}

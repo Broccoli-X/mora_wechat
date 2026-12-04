@@ -17,7 +17,7 @@
     </block>
     <view wx:else class="fallback">{{char}}</view>
     <button wx:if="{{canSupplement}}" class="supplement" disabled="{{supplementing}}" bindtap="supplement">
-      {{supplementing ? '正在补笔顺…' : '补笔顺'}}
+      {{supplementing ? '正在' + supplementLabel + '…' : supplementLabel}}
     </button>
   </view>
 </view>

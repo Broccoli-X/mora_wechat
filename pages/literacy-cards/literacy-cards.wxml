@@ -1,0 +1,51 @@
+<page-meta page-style="{{strokeChar ? 'overflow: hidden;' : ''}}" />
+<view class="literacy">
+  <view class="hero">
+    <view><view class="title">识字分类卡</view><view class="caption">点田字格里的字看笔顺</view></view>
+    <view class="hero-glyph square" aria-hidden="true">字</view>
+  </view>
+  <view wx:if="{{loading}}" class="panel status">正在读取分类字表…</view>
+  <view wx:elif="{{message}}" class="panel status">{{message}}</view>
+  <block wx:else>
+    <view class="panel filters">
+      <picker range="{{grades}}" value="{{grade}}" bindchange="changeGrade">
+        <view class="filter-label">年级</view><view class="picker">{{grades[grade]}} <text>⌄</text></view>
+      </picker>
+      <picker range="{{terms}}" value="{{term}}" bindchange="changeTerm">
+        <view class="filter-label">册别</view><view class="picker">{{terms[term]}} <text>⌄</text></view>
+      </picker>
+      <picker class="books" range="{{options}}" range-key="title" value="{{selected}}"
+              disabled="{{!options.length}}" bindchange="changeSet">
+        <view class="filter-label">字表</view><view class="picker">{{options.length ? options[selected].title : '暂无字表'}} <text>⌄</text></view>
+      </picker>
+    </view>
+    <view wx:if="{{!options.length}}" class="panel status">这个年级和册别暂无字表。</view>
+    <view wx:else class="panel set">
+      <view class="set-title">{{title}}</view>
+      <view wx:if="{{source}}" class="caption">{{source}}</view>
+      <view wx:if="{{note}}" class="caption">{{note}}</view>
+      <view class="toolbar">
+        <input class="search" value="{{keyword}}" placeholder="查找本字表的字" bindinput="search" />
+        <label class="pinyin-toggle"><text>拼音</text><switch checked="{{showPinyin}}" color="#6549b0" bindchange="togglePinyin" /></label>
+      </view>
+      <view wx:if="{{!groups.length}}" class="status">这份字表里没有找到这些字。</view>
+      <view wx:for="{{groups}}" wx:for-item="group" wx:key="index" class="group tone-{{group.color}}">
+        <view class="group-heading"><text class="group-title">{{group.name}}</text><text class="summary">{{group.summary}}</text></view>
+        <view class="cards">
+          <button wx:for="{{group.cards}}" wx:key="char" class="card" data-char="{{item.char}}" data-py="{{item.pinyin}}"
+                  aria-label="查看{{item.char}}的笔顺" bindtap="openStroke">
+            <text wx:if="{{showPinyin}}" class="card-pinyin">{{item.pinyin}}</text>
+            <view class="square">{{item.char}}</view>
+          </button>
+        </view>
+        <view wx:if="{{group.pageCount > 1}}" class="paging">
+          <button disabled="{{group.page === 0}}" data-index="{{group.index}}" data-step="{{-1}}" bindtap="changePage">上一页</button>
+          <text>第 {{group.page + 1}} / {{group.pageCount}} 页</text>
+          <button disabled="{{group.page + 1 >= group.pageCount}}" data-index="{{group.index}}" data-step="{{1}}" bindtap="changePage">下一页</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
+<stroke-sheet wx:if="{{strokeChar}}" char="{{strokeChar}}" pinyin="{{strokePinyin}}" hide-pinyin="{{!showPinyin}}"
+              supplement-label="加载笔顺" bind:close="closeStroke" />

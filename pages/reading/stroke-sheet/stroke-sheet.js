@@ -11,7 +11,10 @@ const WIDTH = COLUMNS * CELL + (COLUMNS - 1) * GAP + 2 * PADDING;
 const CONTENT_WIDTH_RPX = 632;
 
 Component({
-  properties: { char: String, pinyin: String, articleId: String, hidePinyin: Boolean },
+  properties: {
+    char: String, pinyin: String, articleId: String, hidePinyin: Boolean,
+    supplementLabel: { type: String, value: '补笔顺' },
+  },
   data: {
     imagePath: '', count: 0, imageHeight: 0, scrollHeight: 0,
     status: '正在加载笔顺…', cardStatus: '', canSupplement: false, supplementing: false,
