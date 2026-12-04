@@ -1,0 +1,38 @@
+pages/literacy-cards/literacy-cards.js
+  s_bf51877591c907::t_615d9a321744ac 8-12,99-100
+  s_bf51877591c907::t_98a28a96e7219e 1-7,13-38,46-48,50-62,64-98,101-139
+  s_bf51877591c907::t_8b972d27e1930b 39-45,49,63
+app.json
+  s_bf51877591c907::t_142a5eec6c9c7d 17
+pages/reading/stroke-sheet/stroke-sheet.wxml
+  s_bf51877591c907::t_8b972d27e1930b 20
+pages/literacy-cards/literacy-cards.wxml
+  s_bf51877591c907::t_38360202258c9a 1-51
+pages/literacy-cards/literacy-cards.wxss
+  s_bf51877591c907::t_80fcfc07898e27 47-57,61-63,76
+  s_bf51877591c907::t_38360202258c9a 1-46,58-60,64-75,77-78
+pages/literacy-cards/literacy-cards.json
+  s_bf51877591c907::t_98a28a96e7219e 1-5
+pages/category/category.js
+  s_bf51877591c907::t_142a5eec6c9c7d 20
+pages/reading/stroke-sheet/stroke-sheet.js
+  s_bf51877591c907::t_142a5eec6c9c7d 14-17
+tests/literacy-cards.test.js
+  s_bf51877591c907::t_8ef193696e3a30 1-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "bdb979091d5c8f5e26691622e9e1584248fb82de",
+  "prompts": {},
+  "sessions": {
+    "s_bf51877591c907": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f19-aefa-7591-9021-524cdcc6c847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    }
+  }
+}
