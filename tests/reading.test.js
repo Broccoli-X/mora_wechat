@@ -81,6 +81,8 @@ test('入口、正文、注解和独立笔顺组件完成接线', () => {
   const detail = read('pages/reading/detail.wxml');
   assert.match(detail, /catchtap="tapChar"/);
   assert.match(detail, /tokens: item\.noteTokens/);
+  assert.match(detail, /class="reading-supplement-label"[\s\S]*?aria-expanded="{{!item.collapsed}}" bindtap="toggleSupplement"/);
+  assert.match(detail, /<block wx:if="{{!item.supplement \|\| !item.collapsed}}">/);
   assert.match(detail, /tokens: titleNoteTokens/);
   assert.match(detail, /data-pinyin="{{token.pinyin}}"/);
   assert.ok(detail.includes('<text>标题注解</text>') && detail.includes('<text>注解</text>'));
@@ -101,7 +103,7 @@ test('入口、正文、注解和独立笔顺组件完成接线', () => {
 });
 
 
-test('阅读详情按词分组展示已保存的生字和词语读音，切到旧文章时清空', async () => {
+test('阅读详情保留补充顺序、独立折叠和生字词注音，切到旧文章时清空', async () => {
   const { requests } = setup();
   let definition;
   global.Page = page => { definition = page; };
@@ -110,7 +112,13 @@ test('阅读详情按词分组展示已保存的生字和词语读音，切到�
   require(detailPath);
   wx.setNavigationBarTitle = () => {};
   const page = { ...definition, data: { ...definition.data },
-    setData(values) { Object.assign(this.data, values); } };
+    setData(values) {
+      for (const [key, value] of Object.entries(values)) {
+        const partField = key.match(/^paragraphs\[(\d+)\]\.(\w+)$/);
+        if (partField) this.data.paragraphs[partField[1]][partField[2]] = value;
+        else this.data[key] = value;
+      }
+    } };
   page.onLoad({ id: 'new' });
   async function open(id, fields) {
     const pending = page.open(id);
@@ -120,16 +128,36 @@ test('阅读详情按词分组展示已保存的生字和词语读音，切到�
     await pending;
   }
   await open('new', {
+    paragraphs: [
+      { text: '第一段', supplements: [
+        { text: '音乐', pinyin: 'yīn yuè', indent: false, note: '快乐' },
+        { text: '第二条', indent: true },
+      ] },
+      { text: '第二段' },
+    ],
     characters: [{ text: '乐', pinyin: 'lè' }],
     words: [{ text: '音乐', pinyin: 'yīn yuè' }, { text: '快乐', pinyin: 'kuài lè' }],
   });
   assert.equal(page.data.characters[0].tokens[0].pinyin, 'lè');
+  const parts = page.data.paragraphs;
+  assert.deepEqual(parts.map(p => [p.tokens[0].char, p.supplement, p.indent]),
+    [['第', false, true], ['音', true, false], ['第', true, true], ['第', false, true]]);
+  assert.equal(parts[1].noteTokens[1].pinyin, 'lè');
+  page.toggleNote({ currentTarget: { dataset: { index: 1 } } });
+  assert.equal(parts[1].noteOpen, true);
+  assert.deepEqual(parts.map(p => p.collapsed), [false, false, false, false]);
+  page.toggleSupplement({ currentTarget: { dataset: { index: 1 } } });
+  assert.deepEqual(parts.map(p => p.collapsed), [false, true, false, false]);
+  page.toggleSupplement({ currentTarget: { dataset: { index: 1 } } });
+  assert.equal(parts[1].collapsed, false);
+  assert.equal(parts[1].noteOpen, true);
   assert.deepEqual(page.data.words.map(w => w.tokens.map(t => t.pinyin)), [['yīn', 'yuè'], ['kuài', 'lè']]);
   page.togglePinyin();
-  page.tapChar({ currentTarget: { dataset: page.data.words[0].tokens[1] } });
+  page.tapChar({ currentTarget: { dataset: parts[1].tokens[1] } });
   assert.equal(page.data.hidePinyin, true);
   assert.equal(page.data.strokePinyin, 'yuè');
   await open('old', {});
+  assert.deepEqual(page.data.paragraphs, []);
   assert.deepEqual(page.data.characters, []);
   assert.deepEqual(page.data.words, []);
 });

@@ -76,9 +76,14 @@ Page({
       const article = await reading.article(id, brief && brief.revision);
       if (seq !== this.loadSeq) return;
       const titleTokens = reading.splitText(article.title, article.pinyin);
-      const paragraphs = article.paragraphs.map((p, index) => ({
-        index, tokens: reading.splitText(p.text, p.pinyin), annotated: Boolean(p.pinyin), note: Boolean(p.note),
-        indent: p.indent !== false, noteTokens: splitNote(p.note), noteOpen: false,
+      const blocks = article.paragraphs.flatMap(part => [
+        { part, supplement: false },
+        ...(part.supplements || []).map(item => ({ part: item, supplement: true })),
+      ]);
+      const paragraphs = blocks.map(({ part, supplement }, index) => ({
+        index, supplement, collapsed: false, tokens: reading.splitText(part.text, part.pinyin),
+        annotated: Boolean(part.pinyin), note: Boolean(part.note),
+        indent: part.indent !== false, noteTokens: splitNote(part.note), noteOpen: false,
       }));
       const scope = this.scope();
       this.setData({
@@ -109,6 +114,11 @@ Page({
   toggleRead() { this.setData({ read: reading.toggle(this.data.article.progressKey) }); },
   togglePinyin() { this.setData({ hidePinyin: !this.data.hidePinyin }); },
   toggleTitleNote() { this.setData({ titleNoteOpen: !this.data.titleNoteOpen }); },
+  toggleSupplement(e) {
+    const i = e.currentTarget.dataset.index;
+    const part = this.data.paragraphs[i];
+    if (part?.supplement) this.setData({ ['paragraphs[' + i + '].collapsed']: !part.collapsed });
+  },
   toggleNote(e) {
     const i = e.currentTarget.dataset.index;
     this.setData({ ['paragraphs[' + i + '].noteOpen']: !this.data.paragraphs[i].noteOpen });

@@ -60,9 +60,39 @@ page {
   margin-top: 18rpx;
 }
 
+.reading-supplement {
+  margin-left: 12rpx;
+  padding: 12rpx 16rpx;
+  border-left: 5rpx solid #5896d2;
+  border-radius: 12rpx;
+  background: #edf6ff;
+}
+
+.reading-supplement-label {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  padding: 6rpx 0;
+  border: 0;
+  background: transparent;
+  color: #225387;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.reading-supplement-label::after {
+  border: 0;
+}
+
 .reading-body-text {
   color: #2f382e;
   font-size: 42rpx;
+}
+
+.reading-supplement .reading-body-text {
+  font-size: 36rpx;
 }
 
 .reading-indent::before {

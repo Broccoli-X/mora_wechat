@@ -42,19 +42,27 @@
           <template is="chars" data="{{tokens: titleNoteTokens, showPy: false}}" />
         </view>
       </view>
-      <view wx:for="{{paragraphs}}" wx:key="index" class="reading-paragraph">
-        <view class="reading-line reading-body-text {{item.indent ? 'reading-indent' : ''}}">
-          <template is="chars" data="{{tokens: item.tokens, showPy: item.annotated, hide: hidePinyin}}" />
-        </view>
-        <view wx:if="{{item.note}}" class="reading-note">
-          <view class="reading-note-label" role="button" aria-expanded="{{item.noteOpen}}" data-index="{{index}}" bindtap="toggleNote">
-            <text>注解</text>
-            <text>{{item.noteOpen ? '▴' : '▾'}}</text>
+      <view wx:for="{{paragraphs}}" wx:key="index"
+            class="reading-paragraph {{item.supplement ? 'reading-supplement' : ''}}">
+        <button wx:if="{{item.supplement}}" class="reading-supplement-label"
+                data-index="{{index}}" aria-expanded="{{!item.collapsed}}" bindtap="toggleSupplement">
+          <text>补充</text>
+          <text aria-hidden="true">{{item.collapsed ? '▸' : '▾'}}</text>
+        </button>
+        <block wx:if="{{!item.supplement || !item.collapsed}}">
+          <view class="reading-line reading-body-text {{item.indent ? 'reading-indent' : ''}}">
+            <template is="chars" data="{{tokens: item.tokens, showPy: item.annotated, hide: hidePinyin}}" />
           </view>
-          <view wx:if="{{item.noteOpen}}" class="reading-line reading-note-text">
-            <template is="chars" data="{{tokens: item.noteTokens, showPy: false}}" />
+          <view wx:if="{{item.note}}" class="reading-note">
+            <view class="reading-note-label" role="button" aria-expanded="{{item.noteOpen}}" data-index="{{index}}" bindtap="toggleNote">
+              <text>注解</text>
+              <text>{{item.noteOpen ? '▴' : '▾'}}</text>
+            </view>
+            <view wx:if="{{item.noteOpen}}" class="reading-line reading-note-text">
+              <template is="chars" data="{{tokens: item.noteTokens, showPy: false}}" />
+            </view>
           </view>
-        </view>
+        </block>
       </view>
     </view>
 
