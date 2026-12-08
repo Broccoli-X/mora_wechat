@@ -1,0 +1,38 @@
+pages/reading/detail.wxml
+  s_0743a853d933e4::t_f2078d5f87c17b 45-54,56-63
+  s_0743a853d933e4::t_d50a36f3e0e5b9 65
+pages/reading/detail.wxss
+  s_0743a853d933e4::t_8dc423ca6af646 64,72,78,81-84,87,97
+  s_0743a853d933e4::t_4b90a0ea642762 63
+  s_0743a853d933e4::t_1f49952a1a3577 65-67,69-71
+  s_0743a853d933e4::t_9f50bf121ad0da 73-77
+  s_0743a853d933e4::t_1d5efc493a1b42 79-80
+  s_0743a853d933e4::t_eab7c5fd10977c 85-86
+  s_0743a853d933e4::t_d62061577041cd 88
+  s_0743a853d933e4::t_87dfc4540b7481 94-96
+  s_0743a853d933e4::t_e688261a219a67 68
+tests/reading.test.js
+  s_0743a853d933e4::t_3db9f6de7556a9 131-137,142-146,156,160
+  s_0743a853d933e4::t_f2078d5f87c17b 84-85,106,115-121,147-153
+pages/reading/detail.js
+  s_0743a853d933e4::t_3db9f6de7556a9 79-82,84-85
+  s_0743a853d933e4::t_f2078d5f87c17b 83,117-118
+  s_0743a853d933e4::t_45c70a46700967 86
+  s_0743a853d933e4::t_312d09f9c7f3f8 119-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "86579d76f9125f00d641c2a3221661d319dca2e6",
+  "prompts": {},
+  "sessions": {
+    "s_0743a853d933e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2548a-a360-7500-8729-ce076117795c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "夏礼华 <xlh4909@ly.com>"
+    }
+  }
+}
